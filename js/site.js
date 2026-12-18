@@ -4,13 +4,13 @@
    Sections in this file
      1  Helpers ............ $, escape, toast, copy, saved draft
      2  Content ............ SERVICES (text + bullet points), HERO_SLIDES
-     3  Header ............. mobile menu, highlight the section you're in, side rail
-     4  Hero ............... slideshow, build card, parallax
-     5  Ticker + reveals ... tape strip words, fade-in on scroll
+     3  Nav ................ phone menu, highlight the section you're in
+     4  Hero ............... cross-fading photos + dots
+     5  Reveals ............ fade-in on scroll
      6  The work ........... load data/projects.json, filters, grid
      7  Project viewer ..... full-screen photos for one build (#p-<slug> links)
-     8  Services ........... list + detail panel
-     9  Contact ............ fill the work order, write the email
+     8  Services ........... card rail + detail sheet
+     9  Contact ............ fill the quote form, write the email
    The 3D Finish Lab lives in js/finish-lab.js and talks to this file with two
    browser events: "ff:lab-quote" (send build to the form) and "ff:toast".
    ========================================================================== */
@@ -43,31 +43,31 @@ $$('.copy[data-copy]').forEach(b => b.addEventListener('click', () => copy(b.dat
 /* ---------------------------------------------------------------- 2 CONTENT */
 // key = the service name used in data/projects.json; label = what visitors see
 const SERVICES = [
-  { key: 'Cerakote', label: 'Cerakote',
+  { key: 'Cerakote', label: 'Cerakote', line: 'Theme builds, battleworn and camo.',
     cap: ['Custom theme builds', 'Battleworn', 'Multicam & Kryptek camo', 'Custom artwork', 'Two-tone & multi-color', 'Automotive, tumblers & tools'],
     text: "We're a certified Cerakote applicator specializing in theme builds, battleworn effects, camouflage and one-off artwork. Cerakote is a ceramic finish for metals, plastics, polymers and wood that adds abrasion, corrosion, chemical and impact resistance with zero maintenance. If you're not happy at pickup, we respray it free." },
-  { key: 'Laser Engraving', label: 'Laser engraving',
+  { key: 'Laser Engraving', label: 'Laser engraving', line: 'A 50-watt fiber laser, in house.',
     cap: ['Deep engraving', 'Etching & annealing', 'Laser stippling', 'Marking & branding', 'NFA engraving', 'Bulk & production runs'],
     text: 'A 50-watt fiber laser lets us deep engrave, anneal, remove coatings, change colors, vaporize polymers or lightly etch. Firearms, coins, jewelry, tumblers, tags and everything in between. We create one-off artwork for your piece, and we\'re set up for one item or a thousand.' },
-  { key: 'Custom Build', label: 'Custom builds',
+  { key: 'Custom Build', label: 'Custom builds', line: 'AR and Glock, built to your budget.',
     cap: ['AR-15, AR-9 & AR-10', 'Glock platform', 'Long-range rifles', 'Home-defense pistols', 'USA-made parts', 'Sub-MOA barrels'],
     text: 'Custom builds specializing in AR and Glock platforms, from long-range rifles to home-defense pistols. We build to your budget with USA-made parts, sourced locally where possible. Every rifle barrel is guaranteed sub-MOA, and one person builds your firearm from start to finish.' },
-  { key: 'Stippling', label: 'Stippling', img: 'img/site/welcome.jpg',
+  { key: 'Stippling', label: 'Stippling', img: 'img/site/welcome.jpg', line: 'Full Glock frame packages.',
     cap: ['Undercut & double undercut', 'Grip reduction', 'Finger-groove removal', 'Gas pedals', 'Mag release scallop', 'Magwell flare'],
     text: 'We specialize in Glock frame stippling with a complete frame package: undercuts, grip reduction, finger-groove removal, gas pedals with tilted ledges, dehorned trigger guard, mag release scallop, tapered tang and magwell flare. Many patterns and textures to choose from. Sig frames are coming soon.' },
-  { key: 'Slide Work', label: 'Slide & machining',
+  { key: 'Slide Work', label: 'Slide & machining', line: 'Optic cuts, porting and serrations.',
     cap: ['Optic cuts', 'Porting', 'Serrations', 'Lightening cuts', 'Texture', 'Sight install'],
     text: 'Slide cutting and optic cuts, porting, serrations, checkering, vents and added texture, plus sight installation and removal.' },
-  { key: 'Gunsmithing', label: 'Gunsmithing',
+  { key: 'Gunsmithing', label: 'Gunsmithing', line: 'Glock certified armorer.',
     cap: ['Trigger jobs', 'Barrel fitting & crowning', 'Feed ramp polish', 'Scope install & lapping', 'Bore sighting', 'Safety checks'],
     text: 'General gunsmith work: trigger jobs, barrel fitting, barrel crowning, feed ramp polishing, scope installation and ring lapping, bore sighting, sling mounts, safety checks and general repair. Glock certified armorer.' },
-  { key: 'Restoration', label: 'Restorations',
+  { key: 'Restoration', label: 'Restorations', line: 'Keep it original, or update it.',
     cap: ['Full firearm restorations', 'Keep it original', 'Or update it', 'Most items, not just firearms'],
     text: 'Full restorations, whether you want to keep a piece completely original or update a few things. We specialize in firearms and restore most other items too. Email for a quote and availability.' },
-  { key: 'Plating & Anodizing', label: 'Plating & anodizing',
+  { key: 'Plating & Anodizing', label: 'Plating & anodizing', line: 'Copper, titanium and PVD color.',
     cap: ['Copper plating', 'Titanium anodizing', 'PVD color', 'Patina effects'],
     text: 'Beyond Cerakote: copper plating, titanium anodizing and PVD color work for one-of-a-kind finishes.' },
-  { key: 'Beyond Firearms', label: 'Beyond firearms',
+  { key: 'Beyond Firearms', label: 'Beyond firearms', line: 'Tumblers, coins, knives and tools.',
     cap: ['Knife sharpening to 0.01 micron', 'Tumblers', 'Coins', 'Axes & tools', 'Bike frames'],
     text: 'The same coatings and laser work beyond firearms: tumblers, coins, axes, tools and bike frames. Plus mirrored-edge knife sharpening, taken through stones and films to 0.01 micron.' },
 ];
@@ -85,97 +85,73 @@ const HERO_SLIDES = [
 ];
 const heroSrc = slug => ({ s: `img/hero/${slug}-1280.jpg`, l: `img/hero/${slug}-2400.jpg` });
 
-/* ---------------------------------------------------------------- 3 HEADER */
-const drawer = $('#drawer');
-$('#menuBtn').addEventListener('click', () => { drawer.hidden = false; $('#menuBtn').setAttribute('aria-expanded', 'true'); $('#drawerX').focus(); });
-const closeDrawer = (refocus) => { if (drawer.hidden) return; drawer.hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); if (refocus) $('#menuBtn').focus(); };
-$('#drawerX').addEventListener('click', () => closeDrawer(true));
-$$('#drawer a').forEach(a => a.addEventListener('click', () => closeDrawer(false)));
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !drawer.hidden) closeDrawer(true); });
+/* ---------------------------------------------------------------- 3 NAV */
+const menu = $('#menu'), menuBtn = $('#menuBtn');
+function setMenu(open, refocus) {
+  if (open === !menu.hidden) return;
+  menu.hidden = !open;
+  menuBtn.setAttribute('aria-expanded', String(open));
+  menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  document.body.style.overflow = open ? 'hidden' : '';
+  if (open) menu.querySelector('a').focus(); else if (refocus) menuBtn.focus();
+}
+menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+$$('#menu a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) setMenu(false, true); });
+matchMedia('(min-width: 901px)').addEventListener('change', e => { if (e.matches) setMenu(false); });
 
-// highlight the menu link + rail tick for the section on screen
+// highlight the nav link for the section on screen
 const SPY = ['work', 'services', 'finish-lab', 'process', 'about', 'faq', 'contact'];
-const spyLinks = $$('.nav a, .rail a');
+const spyLinks = $$('.nav-links a');
 const spy = new IntersectionObserver(entries => {
   entries.forEach(en => {
     if (!en.isIntersecting) return;
-    const id = en.target.id;
-    spyLinks.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+    spyLinks.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
   });
 }, { rootMargin: '-45% 0px -50% 0px' });
 SPY.forEach(id => { const el = document.getElementById(id); if (el) spy.observe(el); });
-// the side rail appears once the hero is out of view
-new IntersectionObserver(([en]) => {
-  $('#rail').classList.toggle('show', !en.isIntersecting);
-  if (en.isIntersecting) spyLinks.forEach(a => a.classList.remove('on'));
-}, { threshold: 0.15 }).observe($('#hero'));
+new IntersectionObserver(([en]) => { if (en.isIntersecting) spyLinks.forEach(a => a.classList.remove('on')); }, { threshold: 0.3 }).observe($('#hero'));
 
 /* ---------------------------------------------------------------- 4 HERO */
 function hero() {
   const slides = HERO_SLIDES.map(h => ({ ...h, p: P.find(p => p.slug === h.slug) })).filter(h => h.p);
   if (!slides.length) return;
-  const media = $('#heroMedia'), card = $('#buildCard');
-  media.innerHTML = slides.map((h, i) => {
+  $('#heroMedia').innerHTML = slides.map((h, i) => {
     const src = heroSrc(h.slug);
-    return `<figure class="slide${i ? '' : ' on'}" style="--fx:${h.fx}%;--fy:${h.fy}%;--kx:${h.kx};--ky:${h.ky}">
+    return `<figure class="${i ? '' : 'on'}" style="--fx:${h.fx}%;--fy:${h.fy}%;--kx:${h.kx};--ky:${h.ky}">
       <img src="${src.l}" srcset="${src.s} 1280w, ${src.l} 2400w" sizes="100vw" alt="${esc(h.p.title)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></figure>`;
   }).join('');
-  const figs = $$('#heroMedia .slide');
-  let i = 0, t0 = performance.now(), paused = false, heroOn = true;
-  new IntersectionObserver(([en]) => { heroOn = en.isIntersecting; }).observe($('#hero'));
-  const DURATION = 7000;
+  $('#heroDots').innerHTML = slides.map((h, i) => `<button type="button" aria-label="${esc(h.p.title)}" aria-current="${!i}"></button>`).join('');
+  const figs = $$('#heroMedia figure'), dots = $$('#heroDots button'), now = $('#heroNow');
+  const DURATION = 6500;
+  let i = 0, timer = null, heroOn = true;
 
-  function fillCard(h) {
-    $('#bcCount').textContent = `${String(i + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
-    $('#bcTitle').textContent = h.p.title;
-    $('#bcSpec').textContent = `FF-${String(P.indexOf(h.p) + 1).padStart(3, '0')} · ${specLine(h.p) || 'Custom work'}`;
-    $('#bcTags').innerHTML = h.p.services.slice(0, 3).map((s, k) => `<span class="tag ${k ? '' : 'hot'}">${esc(svcLabel(s))}</span>`).join('');
-  }
+  const label = () => { $('#heroTitle').textContent = slides[i].p.title; };
   function show(k) {
     const next = (k + slides.length) % slides.length;
     if (next === i) return;
-    figs.forEach(f => f.classList.remove('prev', 'wipe'));
-    figs[i].classList.replace('on', 'prev');
+    figs[i].classList.remove('on'); dots[i].setAttribute('aria-current', 'false');
     i = next;
-    const f = figs[i]; f.classList.add('on'); void f.offsetWidth; f.classList.add('wipe');
-    // restart the slow zoom on the incoming photo
-    const img = f.querySelector('img'); img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
-    const scan = $('#heroScan'); scan.classList.remove('go'); void scan.offsetWidth; scan.classList.add('go');
-    card.classList.add('changing');
-    setTimeout(() => { fillCard(slides[i]); card.classList.remove('changing'); }, 350);
-    t0 = performance.now();
+    figs[i].classList.add('on'); dots[i].setAttribute('aria-current', 'true');
+    now.classList.add('fade'); setTimeout(() => { label(); now.classList.remove('fade'); }, 400);
+    schedule();
   }
-  fillCard(slides[0]);
-  $('#bcOpen').addEventListener('click', () => openP(slides[i].slug));
-  $('#bcPrev').addEventListener('click', () => show(i - 1));
-  $('#bcNext').addEventListener('click', () => show(i + 1));
-  card.addEventListener('mouseenter', () => { paused = true; });
-  card.addEventListener('mouseleave', () => { paused = false; t0 = performance.now() - DURATION * readBar(); });
-  const readBar = () => parseFloat($('#bcBar').style.width || 0) / 100;
-  // progress bar + autoplay
-  (function tick(now) {
-    if (!paused && !document.hidden && heroOn) {
-      const k = Math.min(1, (now - t0) / DURATION);
-      $('#bcBar').style.width = (k * 100) + '%';
-      if (k >= 1 && !reduceMotion) show(i + 1);
-    } else if (!paused) t0 = now - DURATION * readBar();   // hold the bar where it was
-    requestAnimationFrame(tick);
-  })(performance.now());
-  // gentle parallax with the mouse
-  if (!reduceMotion && matchMedia('(pointer: fine)').matches) {
-    $('#hero').addEventListener('pointermove', e => {
-      const r = media.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      media.style.transform = `translate3d(${x * -14}px, ${y * -10}px, 0)`;
-    });
+  function schedule() {
+    clearTimeout(timer);
+    if (!reduceMotion && heroOn && !document.hidden) timer = setTimeout(() => show(i + 1), DURATION);
   }
+  label();
+  dots.forEach((d, k) => d.addEventListener('click', () => show(k)));
+  now.addEventListener('click', () => openP(slides[i].slug));
+  // pause while the hero is off screen or the tab is hidden
+  new IntersectionObserver(([en]) => { heroOn = en.isIntersecting; schedule(); }).observe($('#hero'));
+  document.addEventListener('visibilitychange', schedule);
+  schedule();
 }
 const specLine = p => [...new Set([p.platform, p.brand, p.caliber].filter(Boolean))].join(' · ');
 
-/* ---------------------------------------------------------------- 5 TICKER + REVEALS */
-const words = ['Cerakote', 'Laser engraving', 'Custom builds', 'Stippling', 'Slide milling', 'Machining', 'Restorations', 'Gunsmithing', 'FFL 07', 'Grand Haven, MI'];
-$('#ticker').innerHTML = [...words, ...words].map(w => `<span>${w}</span>`).join('');
-const revealer = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealer.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
+/* ---------------------------------------------------------------- 5 REVEALS */
+const revealer = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealer.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
 $$('.reveal').forEach(el => revealer.observe(el));
 
 /* ---------------------------------------------------------------- 6 THE WORK */
@@ -194,14 +170,14 @@ function options(key) {
   return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 function filters() {
-  const select = (id, key, label) => {
-    $(id).innerHTML = `<option value="">${label}: All</option>` + options(key).map(([v, n]) => `<option value="${esc(v)}">${esc(v)} (${n})</option>`).join('');
+  const select = (id, key) => {
+    $(id).innerHTML = `<option value="">All</option>` + options(key).map(([v, n]) => `<option value="${esc(v)}">${esc(v)} (${n})</option>`).join('');
     $(id).addEventListener('change', e => { F[key] = e.target.value; F.shown = 24; render(); });
   };
-  select('#fPlatform', 'platform', 'Platform'); select('#fBrand', 'brand', 'Brand'); select('#fCaliber', 'caliber', 'Caliber');
+  select('#fPlatform', 'platform'); select('#fBrand', 'brand'); select('#fCaliber', 'caliber');
   const count = k => P.filter(p => p.services.includes(k)).length;
-  $('#fService').innerHTML = `<button class="chip on" data-k="" type="button">All services <em>${P.length}</em></button>` +
-    SERVICES.filter(s => count(s.key)).map(s => `<button class="chip" data-k="${esc(s.key)}" type="button">${s.label} <em>${count(s.key)}</em></button>`).join('');
+  $('#fService').innerHTML = `<button class="chip on" data-k="" type="button">All</button>` +
+    SERVICES.filter(s => count(s.key)).map(s => `<button class="chip" data-k="${esc(s.key)}" type="button">${s.label}</button>`).join('');
   $('#fService').addEventListener('click', e => {
     const c = e.target.closest('.chip'); if (!c) return;
     const k = c.dataset.k; if (!k) F.svc.clear(); else F.svc.has(k) ? F.svc.delete(k) : F.svc.add(k);
@@ -211,6 +187,10 @@ function filters() {
   $('#sort').addEventListener('change', e => { F.sort = e.target.value; render(); });
   $('#clear').addEventListener('click', clearFilters); $('#clear2').addEventListener('click', clearFilters);
   $('#more').addEventListener('click', () => { F.shown += 24; render(); });
+  $('#moreFilters').addEventListener('click', e => {
+    const open = $('#filterPanel').hidden;
+    $('#filterPanel').hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open));
+  });
   $('#grid').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openP(c.dataset.slug); });
   render();
 }
@@ -233,17 +213,18 @@ function render() {
   const r = matches(); LAST = r;
   $$('#fService .chip').forEach(c => c.classList.toggle('on', c.dataset.k ? F.svc.has(c.dataset.k) : !F.svc.size));
   $('#clear').hidden = !(F.q || F.svc.size || F.platform || F.brand || F.caliber);
-  $('#count').innerHTML = `Showing <b>${Math.min(r.length, F.shown)}</b> of <b>${r.length}</b>${r.length !== P.length ? ` matching · ${P.length} total` : ' projects'}`;
+  $('#moreFilters').classList.toggle('active', !!(F.platform || F.brand || F.caliber || F.sort !== 'featured'));
+  $('#count').textContent = r.length === P.length ? `${P.length} builds` : `${r.length} of ${P.length} builds`;
   $('#empty').hidden = !!r.length;
   $('#grid').innerHTML = r.slice(0, F.shown).map(card).join('');
   $('#more').hidden = r.length <= F.shown;
 }
-const ffNo = p => 'FF-' + String(P.indexOf(p) + 1).padStart(3, '0');
+const ffNo = p => 'FF-' + String(P.indexOf(p) + 1).padStart(3, '0');   // reference number in quote emails
 function card(p) {
-  return `<button class="card" data-slug="${p.slug}" type="button" aria-label="${esc(p.title)}">
-    <div class="ph"><span class="idx">${ffNo(p)}</span><img src="${p.images[0]}" alt="" loading="lazy">${p.images[1] ? `<img class="alt" src="${p.images[1]}" alt="" loading="lazy">` : ''}</div>
-    <div class="ct"><h3>${esc(p.title)}</h3><span class="spec">${esc(specLine(p) || 'Custom work')}</span>
-    <div class="tags">${p.services.map((s, i) => `<span class="tag ${i ? '' : 'hot'}">${esc(svcLabel(s))}</span>`).join('')}</div></div></button>`;
+  const sub = [svcLabel(p.services[0]), specLine(p)].filter(Boolean).join(' · ');
+  return `<button class="card" data-slug="${p.slug}" type="button">
+    <div class="ph"><img src="${p.images[0]}" alt="" loading="lazy">${p.images[1] ? `<img class="alt" src="${p.images[1]}" alt="" loading="lazy">` : ''}</div>
+    <div class="ct"><h3>${esc(p.title)}</h3><span class="spec">${esc(sub)}</span></div></button>`;
 }
 
 /* ---------------------------------------------------------------- 7 PROJECT VIEWER */
@@ -253,8 +234,8 @@ function openP(slug, fromHash) {
   if ($('#modal').hidden) lastFocus = document.activeElement;
   cur = p; ci = 0;
   const n = P.indexOf(p) + 1;
-  $('#mIdx').textContent = `${ffNo(p)}  ·  ${n} of ${P.length}`;
-  $('#mEyebrow').innerHTML = `<b>${esc(svcLabel(p.services[0]).toUpperCase())}</b> ${esc(specLine(p))}`;
+  $('#mIdx').textContent = `${n} of ${P.length}`;
+  $('#mEyebrow').textContent = p.services.map(svcLabel).join(' · ');
   $('#mTitle').textContent = p.title;
   $('#mBlurb').textContent = p.blurb || ''; $('#mBlurb').hidden = !p.blurb;
   const rows = [['Services', p.services.map(svcLabel).join(', ')], ['Platform', p.platform], ['Brand', p.brand], ['Caliber', p.caliber], ['Finish', (p.finish || []).join(', ')]].filter(r => r[1]);
@@ -287,16 +268,11 @@ $('#mClose').addEventListener('click', closeP);
 $('#mPrev').addEventListener('click', () => pic(ci - 1)); $('#mNext').addEventListener('click', () => pic(ci + 1));
 $('#mPrevP').addEventListener('click', () => stepP(-1)); $('#mNextP').addEventListener('click', () => stepP(1));
 $('#mAsk').addEventListener('click', () => { const p = cur; closeP(); prefillFromProject(p); goTo('contact'); });
-$('#mMoreLike').addEventListener('click', () => { const p = cur; closeP(); setFilters({ svc: [p.services[0]], platform: p.platform || '' }); document.getElementById('work').scrollIntoView(); });
+$('#mMoreLike').addEventListener('click', () => { const p = cur; closeP(); setFilters({ svc: [p.services[0]], platform: p.platform || '' }); goTo('work'); });
 document.addEventListener('keydown', e => {
   if ($('#modal').hidden) return;
   if (e.key === 'Escape') closeP(); if (e.key === 'ArrowRight') pic(ci + 1); if (e.key === 'ArrowLeft') pic(ci - 1);
-  if (e.key === 'Tab') {   // keep keyboard focus inside the viewer while it's open
-    const f = $$('#modal button, #modal a[href]').filter(el => !el.hidden && el.offsetParent !== null);
-    if (!f.length) return;
-    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-  }
+  if (e.key === 'Tab') trap(e, '#modal');
 });
 let touchX = null;
 $('#mImg').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
@@ -310,25 +286,63 @@ function route() {
 addEventListener('hashchange', route);
 
 /* ---------------------------------------------------------------- 8 SERVICES */
+const PLUS = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 1v12M1 7h12"/></svg>';
+let sheetFocus = null;
 function services() {
   const count = k => P.filter(p => p.services.includes(k)).length;
   const image = s => s.img || (P.find(p => p.svcHero === s.key) || P.find(p => p.services[0] === s.key) || P[0]).images[0];
-  const buttons = (s, n) => `${n ? `<button class="btn hot" data-see="${esc(s.key)}" type="button">See ${n} project${n > 1 ? 's' : ''}</button>` : ''}<a class="btn" href="#contact" data-ask="${esc(s.key)}">Get a quote</a>`;
-  $('#svc').innerHTML = `<div class="svc-list">${SERVICES.map((s, i) => `<button class="svc-item ${i ? '' : 'on'}" data-i="${i}" type="button"><span>${s.label}</span><em>${count(s.key) ? count(s.key) + ' in gallery' : 'Ask us'}</em></button><div class="svc-m"></div>`).join('')}</div><div class="svc-panel" id="svcPanel"></div>`;
-  const show = i => {
-    const s = SERVICES[i], n = count(s.key), caps = `<div class="caps">${s.cap.map(c => `<span>${esc(c)}</span>`).join('')}</div>`;
-    $('#svcPanel').innerHTML = `<div class="ph"><img src="${image(s)}" alt="${esc(s.label)} work" loading="lazy"></div><div class="body"><h3 class="h-m">${s.label}</h3><p>${esc(s.text)}</p>${caps}<div style="display:flex;gap:10px;flex-wrap:wrap">${buttons(s, n)}</div></div>`;
-    $$('.svc-item').forEach((b, j) => b.classList.toggle('on', j === i));
-    $$('.svc-m').forEach((m, j) => { m.innerHTML = j === i ? `<img src="${image(s)}" alt="" loading="lazy"><p>${esc(s.text)}</p>${caps}<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">${buttons(s, n)}</div>` : ''; });
-  };
-  $('#svc').addEventListener('click', e => {
-    const item = e.target.closest('.svc-item'); if (item) return show(+item.dataset.i);
-    const see = e.target.closest('[data-see]'); if (see) { setFilters({ svc: [see.dataset.see] }); document.getElementById('work').scrollIntoView(); }
-    const ask = e.target.closest('[data-ask]'); if (ask) { e.preventDefault(); showForm(); checkServices([ask.dataset.ask]); saveDraft(); goTo('contact'); }
+  const rail = $('#svcRail');
+  rail.innerHTML = SERVICES.map((s, i) => `<button class="svc-card" data-i="${i}" type="button" aria-haspopup="dialog">
+    <img src="${image(s)}" alt="" loading="lazy">
+    <span class="t"><small>${esc(s.label)}</small><h3>${esc(s.line)}</h3></span>
+    <span class="plus" aria-hidden="true">${PLUS}</span></button>`).join('');
+  rail.addEventListener('click', e => { const c = e.target.closest('.svc-card'); if (c) openSheet(+c.dataset.i); });
+
+  // arrow buttons scroll the rail one card at a time
+  const step = () => (rail.querySelector('.svc-card')?.offsetWidth || 320) + 20;
+  $('#svcPrev').addEventListener('click', () => rail.scrollBy({ left: -step(), behavior: reduceMotion ? 'auto' : 'smooth' }));
+  $('#svcNext').addEventListener('click', () => rail.scrollBy({ left: step(), behavior: reduceMotion ? 'auto' : 'smooth' }));
+  const arrows = () => { $('#svcPrev').disabled = rail.scrollLeft < 8; $('#svcNext').disabled = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 8; };
+  rail.addEventListener('scroll', arrows, { passive: true }); addEventListener('resize', arrows); arrows();
+
+  function openSheet(i) {
+    const s = SERVICES[i], n = count(s.key);
+    sheetFocus = document.activeElement;
+    $('#ssImg').src = image(s); $('#ssImg').alt = `${s.label} work`;
+    $('#ssTitle').textContent = s.label;
+    $('#ssText').textContent = s.text;
+    $('#ssCaps').innerHTML = s.cap.map(c => `<li>${esc(c)}</li>`).join('');
+    $('#ssActs').innerHTML = `<a class="pill" href="#contact" data-ask="${esc(s.key)}">Get a quote</a>` +
+      (n ? `<button class="more" data-see="${esc(s.key)}" type="button">See ${n} build${n > 1 ? 's' : ''}</button>` : '');
+    $('#svcSheet').hidden = false; document.body.style.overflow = 'hidden'; $('#svcSheet').scrollTop = 0;
+    $('#ssClose').focus();
+  }
+  $('#ssClose').addEventListener('click', () => closeSheet(true));
+  $('#svcSheet').addEventListener('click', e => {
+    if (e.target === e.currentTarget) return closeSheet(true);   // click outside the card
+    const see = e.target.closest('[data-see]');
+    if (see) { closeSheet(); setFilters({ svc: [see.dataset.see] }); goTo('work'); }
+    const ask = e.target.closest('[data-ask]');
+    if (ask) { e.preventDefault(); closeSheet(); showForm(); checkServices([ask.dataset.ask]); saveDraft(); goTo('contact'); }
   });
-  show(0);
+  document.addEventListener('keydown', e => {
+    if ($('#svcSheet').hidden) return;
+    if (e.key === 'Escape') closeSheet(true);
+    if (e.key === 'Tab') trap(e, '#svcSheet');
+  });
   $('#qSvc').innerHTML = SERVICES.map((s, i) => `<label><input type="checkbox" id="qs${i}" value="${esc(s.key)}">${s.label}</label>`).join('');
   restoreDraft();
+}
+function closeSheet(refocus) {
+  $('#svcSheet').hidden = true; document.body.style.overflow = '';
+  if (refocus) sheetFocus?.focus?.({ preventScroll: true });
+}
+// keep keyboard focus inside an open dialog
+function trap(e, root) {
+  const f = $$(`${root} button, ${root} a[href]`).filter(el => !el.hidden && el.offsetParent !== null);
+  if (!f.length) return;
+  if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
 }
 
 /* ---------------------------------------------------------------- 9 CONTACT */
@@ -362,7 +376,6 @@ window.addEventListener('ff:lab-quote', e => {
   goTo('contact');
   setTimeout(() => $('#qName').focus({ preventScroll: true }), 700);
 });
-$('#woDate').textContent = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
 function saveDraft() { const d = { svc: $$('#qSvc input:checked').map(c => c.value) }; FIELDS.forEach(id => { d[id] = $('#' + id).value; }); store.set('draft', d); }
 function restoreDraft() {
   const d = store.get('draft', null); if (!d) return;
@@ -382,11 +395,10 @@ $('#quote').addEventListener('submit', e => {
   const mail = `mailto:FuesleinFirearms@gmail.com?subject=${encodeURIComponent('Quote request — ' + ($('#qGun').value || svcs[0] || 'project'))}&body=${encodeURIComponent(msg)}`;
   // show the finished request in place of the form (the form stays in the page, just hidden)
   const form = $('#quote'), done = $('#quoteDone');
-  done.innerHTML = `<span class="stamp big sent-stamp" aria-hidden="true">Ready to send</span>
-    <div class="eyebrow"><b>READY</b> Your request</div><h3 class="h-m">Send this to the shop.</h3>
-    <p>Copy it into an email to <strong>FuesleinFirearms@gmail.com</strong>, or open it straight in your email app. Attach photos if you have them.</p>
+  done.innerHTML = `<h3>Ready to send.</h3>
+    <p>Copy it into an email to <strong>FuesleinFirearms@gmail.com</strong>, or open it in your email app. Attach photos if you have them.</p>
     <pre>${esc(msg)}</pre>
-    <div class="acts"><a class="btn hot" href="${mail}">Open in email</a><button class="btn" type="button" id="qCopy">Copy request</button><button class="btn" type="button" id="qEdit">Edit</button><button class="btn" type="button" id="qNew">Start over</button></div>`;
+    <div class="ctas"><a class="pill" href="${mail}">Open in email</a><button class="pill ghost" type="button" id="qCopy">Copy request</button><button class="link" type="button" id="qEdit">Edit</button><button class="link" type="button" id="qNew">Start over</button></div>`;
   form.hidden = true; done.hidden = false;
   done.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
   $('#qCopy').addEventListener('click', () => copy(msg));

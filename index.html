@@ -7,13 +7,13 @@
      Files
        index.html .......... page structure (this file)
        css/styles.css ...... all styling, numbered by section
-       js/site.js .......... hero, gallery, filters, services, viewer, quote form
+       js/site.js .......... hero, gallery, services, viewer, quote form
        js/finish-lab.js .... the 3D Finish Lab (uses Three.js from a CDN)
        js/lab-models.js .... gun shapes for the Finish Lab, as plain data
        data/projects.json .. the 96 builds shown in "The work"
        img/ ................ photos (img/hero = graded hero photos)
 
-     Page order:  Header → Hero → Readouts → The work → Services → Finish Lab
+     Page order:  Nav → Hero → Highlights → The work → Services → Finish Lab
                   → Process → About → FAQ → Contact → Footer
      Section ids match the menu links, e.g. <section id="services">.
      ========================================================================== -->
@@ -21,15 +21,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fueslein Firearms</title>
 <meta name="description" content="Fueslein Firearms: Cerakote, laser engraving, stippling, slide work and custom builds. Grand Haven, Michigan. FFL 07.">
+<meta name="theme-color" content="#000000">
 <meta property="og:title" content="Fueslein Firearms · Grand Haven, MI">
-<meta property="og:description" content="96 real builds plus a 3D Finish Lab. Cerakote, laser engraving, stippling and custom AR and Glock work. If you can dream it, we can build it.">
+<meta property="og:description" content="Custom Cerakote, laser engraving, stippling and AR and Glock builds. If you can dream it, we can build it.">
 <link rel="artifact-thumbnail" href="thumb.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Courier+Prime:wght@400;700&family=Permanent+Marker&family=Saira+Stencil+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="preload" as="image" href="img/hero/beautiful-1911-build-2400.jpg" imagesrcset="img/hero/beautiful-1911-build-1280.jpg 1280w, img/hero/beautiful-1911-build-2400.jpg 2400w" imagesizes="100vw">
-<!-- Three.js for the Finish Lab (exact version pinned) -->
+<!-- Three.js for the Finish Lab (exact versions pinned) -->
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -41,367 +42,324 @@
 </head>
 <body>
 
-<!-- ========================= HEADER ========================= -->
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Fueslein Firearms, back to top"><img src="img/ff-mark.svg" alt=""><span>FUESLEIN <i>FIREARMS</i></span></a>
-    <nav class="nav" aria-label="Primary">
-      <a href="#work">Work</a><a href="#services">Services</a><a href="#finish-lab">Finish Lab<sup>3D</sup></a><a href="#process">Process</a><a href="#about">About</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
+<!-- ========================= NAV ========================= -->
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top" aria-label="Fueslein Firearms, back to top"><img src="img/ff-mark.svg" alt=""><span>Fueslein Firearms</span></a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#work">Work</a><a href="#services">Services</a><a href="#finish-lab">Finish Lab</a><a href="#about">About</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
     </nav>
-    <a class="btn hot sm" href="#contact">Request a quote</a>
-    <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5h14M2 9h14M2 13h14"/></svg></button>
+    <a class="pill sm" href="#contact">Get a quote</a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
   </div>
 </header>
 
-<!-- Mobile menu -->
-<div class="drawer" id="drawer" hidden>
-  <button class="x" id="drawerX" type="button" aria-label="Close menu"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
-  <nav aria-label="Mobile">
-    <a href="#work"><b>01</b>Work</a><a href="#services"><b>02</b>Services</a><a href="#finish-lab"><b>03</b>Finish Lab</a><a href="#process"><b>04</b>Process</a><a href="#about"><b>05</b>About</a><a href="#faq"><b>06</b>FAQ</a><a href="#contact"><b>07</b>Contact</a>
+<!-- Phone menu: full-screen, opens from the button above -->
+<div class="menu" id="menu" hidden>
+  <nav aria-label="Menu">
+    <a href="#work">Work</a><a href="#services">Services</a><a href="#finish-lab">Finish Lab</a><a href="#process">Process</a><a href="#about">About</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
   </nav>
-  <a class="btn hot" href="#contact">Request a quote</a>
 </div>
-
-<!-- Section rail: fixed jump links on wide screens, appears after the hero -->
-<nav class="rail" id="rail" aria-label="Jump to section">
-  <a href="#top"><span>Top</span><i></i></a>
-  <a href="#work"><span>01 Work</span><i></i></a>
-  <a href="#services"><span>02 Services</span><i></i></a>
-  <a href="#finish-lab"><span>03 Finish Lab</span><i></i></a>
-  <a href="#process"><span>04 Process</span><i></i></a>
-  <a href="#about"><span>05 About</span><i></i></a>
-  <a href="#faq"><span>06 FAQ</span><i></i></a>
-  <a href="#contact"><span>07 Contact</span><i></i></a>
-</nav>
 
 <main id="top">
 
 <!-- ========================= HERO =========================
-     Slides come from HERO_SLIDES in js/site.js. Each new photo wipes in
-     behind an orange scan line; the card on the right names the build. -->
-<section class="hero" id="hero" aria-label="Featured builds">
+     Photos come from HERO_SLIDES in js/site.js and slowly cross-fade. -->
+<section class="hero" id="hero" aria-label="Fueslein Firearms">
   <div class="hero-media" id="heroMedia"></div>
-  <div class="hero-scan" id="heroScan" aria-hidden="true"></div>
   <div class="hero-shade" aria-hidden="true"></div>
-  <span class="vf tl"></span><span class="vf tr"></span>
-
-  <div class="hero-hud wrap">
-    <span class="mono rec">FFL 07 · Manufacturer of firearms</span>
-    <span class="mono">Grand Haven, MI · 43.06°N 86.23°W</span>
-  </div>
-
-  <div class="hero-main wrap">
-    <div class="hero-copy">
-      <div class="hero-top">
-        <div class="eyebrow"><span class="stamp">Est. 2020 · Grand Haven, MI</span><span class="eb-more">Cerakote · Laser · Custom builds</span></div>
-        <h1 class="hero-title"><span class="ln"><span>If you can dream it,</span></span><span class="ln"><span>we can <span class="hot">build it.</span></span></span></h1>
-      </div>
-      <div class="hero-sub">
-      <p class="lede">A small shop on the lakeshore doing custom Cerakote, 50-watt fiber laser engraving, stippling, slide work and full AR and Glock builds. One set of hands, from teardown to pickup.</p>
-      <div class="hero-ctas">
-        <a class="btn hot" href="#work">Explore the work <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-        <a class="btn" href="#finish-lab">Build your finish in 3D</a>
-      </div>
-      </div>
+  <div class="hero-in">
+    <p class="kicker">Fueslein Firearms · Grand Haven, Michigan</p>
+    <h1>If you can dream it,<br>we can build it.</h1>
+    <p class="hero-sub">Custom Cerakote, laser engraving and AR and Glock builds. One set of hands, start to finish.</p>
+    <div class="ctas">
+      <a class="pill" href="#contact">Start a build</a>
+      <a class="more" href="#work">Explore the work</a>
     </div>
-
-    <aside class="build-card" id="buildCard" aria-live="polite">
-      <span class="tape">Every gun here came off our bench.</span>
-      <div class="bc-top"><span class="mono">Now showing</span><span class="mono" id="bcCount">01 / 06</span></div>
-      <div class="swap">
-        <h2 id="bcTitle"></h2>
-        <p class="bc-spec" id="bcSpec"></p>
-        <div class="bc-tags" id="bcTags"></div>
-      </div>
-      <div class="bc-foot">
-        <button class="btn sm" id="bcOpen" type="button">View this build <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
-        <div class="grp">
-          <button class="icon-btn" id="bcPrev" type="button" aria-label="Previous build"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3L5 8l5 5"/></svg></button>
-          <button class="icon-btn" id="bcNext" type="button" aria-label="Next build"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3l5 5-5 5"/></svg></button>
-        </div>
-      </div>
-      <div class="bc-bar" aria-hidden="true"><i id="bcBar"></i></div>
-    </aside>
   </div>
-
-  <!-- Jump buttons: one tap to any part of the page -->
-  <nav class="jump wrap" aria-label="Jump to a section">
-    <a href="#work"><b>01</b><span>The work</span></a>
-    <a href="#services"><b>02</b><span>Services</span></a>
-    <a href="#finish-lab"><b>03</b><span>Finish Lab <em>3D</em></span></a>
-    <a href="#process"><b>04</b><span>Process</span></a>
-    <a href="#about"><b>05</b><span>About</span></a>
-    <a href="#faq"><b>06</b><span>FAQ</span></a>
-    <a href="#contact"><b>07</b><span>Contact</span></a>
-  </nav>
+  <div class="hero-foot">
+    <button class="hero-now" id="heroNow" type="button"><span id="heroTitle"></span><em>View build</em></button>
+    <div class="dots" id="heroDots" role="group" aria-label="Choose a photo"></div>
+  </div>
 </section>
 
-<!-- Tape strip + shop readouts -->
-<div class="tape-band" aria-hidden="true"><div class="ticker"><div class="ticker-track" id="ticker"></div></div></div>
-<div class="readouts">
-  <div><strong>2020</strong><span>Founded in Grand Haven, Michigan</span></div>
-  <div><strong id="statBuilds">96</strong><span>Builds and finishes in the gallery</span></div>
-  <div><strong>50W</strong><span>Fiber laser, in house</span></div>
-  <div><strong>H-Series</strong><span>Certified Cerakote applicator</span></div>
-  <div><strong>FFL 07</strong><span>Sales, transfers and manufacturing</span></div>
-</div>
+<!-- ========================= HIGHLIGHTS ========================= -->
+<section class="highlights" aria-label="At a glance">
+  <div class="wrap hl-grid">
+    <div><strong>2020</strong><span>Founded in Grand Haven</span></div>
+    <div><strong id="statBuilds">96</strong><span>Builds in the gallery</span></div>
+    <div><strong>50W</strong><span>Fiber laser, in house</span></div>
+    <div><strong>FFL 07</strong><span>Licensed manufacturer</span></div>
+  </div>
+</section>
 
-<!-- ========================= 01 · THE WORK ========================= -->
-<section class="sec" id="work" style="padding-bottom:clamp(56px,8vw,110px)">
-  <div class="wrap sec-head reveal">
-    <div><div class="eyebrow"><b>01 · SHOWCASE</b> Not a store. Every piece left our shop.</div><h2 class="h-l">The work.</h2></div>
-    <p class="lede">Browse finished builds and refinishes by service, platform, brand or caliber. See something close to what you want? Open it and ask for one like it.</p>
-  </div>
-  <div class="filters" id="filters">
-    <div class="wrap">
-      <div class="f-row">
-        <div class="search"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg><input id="q" type="search" placeholder="Search builds, colors, themes" autocomplete="off" aria-label="Search the work"></div>
-        <div class="sel"><label for="fPlatform">Platform</label><select id="fPlatform"></select></div>
-        <div class="sel"><label for="fBrand">Brand</label><select id="fBrand"></select></div>
-        <div class="sel"><label for="fCaliber">Caliber</label><select id="fCaliber"></select></div>
-      </div>
-      <div class="f-row"><div class="chips" id="fService" role="group" aria-label="Filter by service"></div></div>
-    </div>
-  </div>
+<!-- ========================= THE WORK ========================= -->
+<section class="sec light" id="work">
   <div class="wrap">
-    <div class="f-meta">
-      <span style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><span class="count" id="count"></span><span class="scribble">tap any build for every photo ↓</span></span>
-      <span style="display:flex;gap:10px;align-items:center">
-        <span class="sel" style="flex:none;min-width:170px"><label for="sort">Sort</label><select id="sort"><option value="featured">Sort: Featured</option><option value="az">Sort: A–Z</option><option value="photos">Sort: Most photos</option></select></span>
-        <button class="linkbtn" id="clear" type="button" hidden>Clear filters</button>
-      </span>
+    <header class="head reveal">
+      <h2>The work.</h2>
+      <p>Every build here left our bench. Find one close to what you want, and we'll make yours.</p>
+    </header>
+
+    <div class="filters">
+      <div class="chips" id="fService" role="group" aria-label="Filter by service"></div>
+      <div class="f-tools">
+        <label class="search"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg><input id="q" type="search" placeholder="Search builds" autocomplete="off" aria-label="Search the work"></label>
+        <button class="tool-btn" id="moreFilters" type="button" aria-expanded="false" aria-controls="filterPanel">Filters</button>
+      </div>
+      <div class="filter-panel" id="filterPanel" hidden>
+        <label><span>Platform</span><select id="fPlatform"></select></label>
+        <label><span>Brand</span><select id="fBrand"></select></label>
+        <label><span>Caliber</span><select id="fCaliber"></select></label>
+        <label><span>Sort</span><select id="sort"><option value="featured">Featured</option><option value="az">A to Z</option><option value="photos">Most photos</option></select></label>
+      </div>
     </div>
+
+    <div class="f-meta"><span id="count"></span><button class="link" id="clear" type="button" hidden>Clear filters</button></div>
     <div class="grid" id="grid"></div>
-    <div class="empty" id="empty" hidden><strong>Nothing matches that yet.</strong><span>Try fewer filters, or ask for it. If you can dream it, we can build it.</span><span style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" id="clear2" type="button">Clear filters</button><a class="btn hot" href="#contact">Request this build</a></span></div>
-    <div class="more-row"><button class="btn" id="more" type="button" hidden>Show more work</button></div>
+    <div class="empty" id="empty" hidden>
+      <p><strong>Nothing matches that yet.</strong> Try fewer filters, or ask us for it.</p>
+      <div class="ctas"><button class="pill ghost" id="clear2" type="button">Clear filters</button><a class="pill" href="#contact">Request this build</a></div>
+    </div>
+    <div class="center"><button class="pill ghost" id="more" type="button" hidden>Show more</button></div>
   </div>
 </section>
 
-<!-- ========================= 02 · SERVICES =========================
-     The service list and its text live in SERVICES in js/site.js -->
-<section class="sec" id="services" style="background:var(--panel);border-block:1px solid var(--line)">
-  <div class="wrap sec-head reveal">
-    <div><div class="eyebrow"><b>02 · SERVICES</b> One shop, start to finish</div><h2 class="h-l">What we do.</h2></div>
-    <p class="lede">From a single engraved serial to a full theme build, it all happens under one roof in Grand Haven. Pick a service to see what's included and the work behind it.</p>
+<!-- ========================= SERVICES =========================
+     The cards and their text come from SERVICES in js/site.js -->
+<section class="sec gray" id="services">
+  <div class="wrap">
+    <header class="head reveal">
+      <h2>One shop. Every finish.</h2>
+      <p>From one engraved serial number to a full theme build, it all happens under one roof.</p>
+    </header>
   </div>
-  <div class="wrap"><div class="svc" id="svc"></div></div>
+  <div class="rail" id="svcRail" tabindex="0" aria-label="Services"></div>
+  <div class="wrap rail-nav">
+    <button class="round" id="svcPrev" type="button" aria-label="Previous services"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3L5 8l5 5"/></svg></button>
+    <button class="round" id="svcNext" type="button" aria-label="More services"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3l5 5-5 5"/></svg></button>
+  </div>
 </section>
 
-<!-- ========================= 03 · FINISH LAB (3D) =========================
+<!-- ========================= FINISH LAB (3D) =========================
      All behaviour is in js/finish-lab.js; gun shapes are in js/lab-models.js.
-     The buttons below are filled and wired up by that script. -->
-<section class="sec" id="finish-lab">
-  <div class="wrap sec-head reveal">
-    <div><div class="eyebrow"><b>03 · FINISH LAB</b> 3D · H-Series Cerakote</div><h2 class="h-l">Build your finish.</h2></div>
-    <p class="lede">Spin a Glock-style pistol, an AR-15 or a 1911 in 3D and color it part by part: slide, frame, barrel, controls, right down to the mag release. Try battleworn or camo, add laser engraving, then send the build sheet to the shop.</p>
-  </div>
-  <div class="wrap lab3d">
-    <!-- 3D viewport -->
-    <div class="lab-stage" id="labStage">
-      <canvas id="labCanvas" aria-label="3D preview of your build. Drag to rotate."></canvas>
-      <span class="vf tl"></span><span class="vf tr"></span><span class="vf bl"></span><span class="vf br"></span>
-      <div class="lab-loading" id="labLoading">Loading the 3D preview…</div>
-      <div class="lab-top"><span class="tape" id="labTag">GLOCK-STYLE · 9MM</span><span class="mono lab-callout" id="labCallout"></span></div>
-      <div class="lab-tip" id="labTip" hidden></div>
-      <div class="lab-bottom">
-        <span class="mono lab-hint" id="labHint">Drag to rotate · Click a part to paint it · Zoom with + and −</span>
-        <div class="lab-views" role="group" aria-label="Camera">
-          <button type="button" data-view="34">3/4</button><button type="button" data-view="left">Left</button><button type="button" data-view="right">Right</button><button type="button" data-view="top">Top</button>
-          <button type="button" data-zoom="in" title="Zoom in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>
-          <button type="button" id="labSpin" class="on" aria-pressed="true" title="Turntable on/off" aria-label="Turntable"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg></button>
-          <button type="button" id="labShot" title="Save image" aria-label="Save image"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"/></svg></button>
+     The ids below are filled and wired up by that script. -->
+<section class="sec dark" id="finish-lab">
+  <div class="wrap">
+    <header class="head reveal">
+      <p class="eyebrow">Finish Lab</p>
+      <h2>Design it before we spray it.</h2>
+      <p>Pick a pistol, an AR-15 or a 1911 and color every part in 3D, right down to the mag release. Then send the build sheet to the shop.</p>
+    </header>
+    <div class="lab">
+      <!-- 3D viewport -->
+      <div class="lab-stage" id="labStage">
+        <canvas id="labCanvas" aria-label="3D preview of your build. Drag to rotate."></canvas>
+        <div class="lab-loading" id="labLoading">Loading the 3D preview…</div>
+        <div class="lab-top"><span class="lab-tag" id="labTag">GLOCK-STYLE · 9MM</span><span class="lab-callout" id="labCallout"></span></div>
+        <div class="lab-tip" id="labTip" hidden></div>
+        <div class="lab-bottom">
+          <span class="lab-hint" id="labHint">Drag to rotate · Click a part to paint it</span>
+          <div class="lab-views" role="group" aria-label="Camera">
+            <button type="button" data-view="34">3/4</button><button type="button" data-view="left">Left</button><button type="button" data-view="right">Right</button><button type="button" data-view="top">Top</button>
+            <button type="button" data-zoom="in" title="Zoom in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>
+            <button type="button" id="labSpin" class="on" aria-pressed="true" title="Turntable on/off" aria-label="Turntable"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg></button>
+            <button type="button" id="labShot" title="Save image" aria-label="Save image"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"/></svg></button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Controls -->
-    <div class="lab-panel" id="labPanel">
-      <div class="lp-step">
-        <h3><b>01</b> Platform</h3>
-        <div class="seg" id="labModels"><button type="button" data-model="pistol">Glock-style</button><button type="button" data-model="ar15">AR-15</button><button type="button" data-model="1911">1911</button></div>
-      </div>
-      <div class="lp-step">
-        <h3><b>02</b> Pattern &amp; sheen</h3>
-        <div class="seg" id="labModes"><button type="button" data-mode="solid">Solid</button><button type="button" data-mode="worn">Battleworn</button><button type="button" data-mode="camo">Camo</button></div>
-        <div class="lp-sub" id="labWorn" hidden>
-          <span class="mini">Wear shows through to</span>
-          <button type="button" class="slot" data-wear-slot id="labWearColor"></button>
-          <label class="range"><span>Wear</span><input type="range" id="labWearAmt" min="5" max="90" value="52"><output id="labWearPct">52%</output></label>
+      <!-- Controls -->
+      <div class="lab-panel" id="labPanel">
+        <div class="lp">
+          <h3>Platform</h3>
+          <div class="seg" id="labModels"><button type="button" data-model="pistol">Glock-style</button><button type="button" data-model="ar15">AR-15</button><button type="button" data-model="1911">1911</button></div>
         </div>
-        <div class="lp-sub" id="labCamo" hidden>
-          <div class="seg sm" id="labCamoStyle"><button type="button" data-camo="woodland">Woodland</button><button type="button" data-camo="digital">Digital</button><button type="button" data-camo="tiger">Tiger stripe</button></div>
-          <div class="slots" id="labCamoSlots"></div>
+        <div class="lp">
+          <h3>Finish</h3>
+          <div class="seg" id="labModes"><button type="button" data-mode="solid">Solid</button><button type="button" data-mode="worn">Battleworn</button><button type="button" data-mode="camo">Camo</button></div>
+          <div class="lp-sub" id="labWorn" hidden>
+            <span class="mini">Wear shows through to</span>
+            <button type="button" class="slot" data-wear-slot id="labWearColor"></button>
+            <label class="range"><span>Wear</span><input type="range" id="labWearAmt" min="5" max="90" value="52"><output id="labWearPct">52%</output></label>
+          </div>
+          <div class="lp-sub" id="labCamo" hidden>
+            <div class="seg sm" id="labCamoStyle"><button type="button" data-camo="woodland">Woodland</button><button type="button" data-camo="digital">Digital</button><button type="button" data-camo="tiger">Tiger stripe</button></div>
+            <div class="slots" id="labCamoSlots"></div>
+          </div>
+          <div class="seg sm" id="labSheen"><button type="button" data-sheen="matte">Matte</button><button type="button" data-sheen="satin">Satin</button><button type="button" data-sheen="gloss">Gloss</button></div>
         </div>
-        <div class="seg sm" id="labSheen"><button type="button" data-sheen="matte">Matte</button><button type="button" data-sheen="satin">Satin</button><button type="button" data-sheen="gloss">Gloss</button></div>
-      </div>
-      <div class="lp-step">
-        <h3><b>03</b> Parts <button type="button" class="linkbtn" id="labPaintAll">Paint every part this color</button></h3>
-        <div class="parts" id="labParts"></div>
-        <div class="lp-sub">
-          <span class="mini">Laser engraving</span>
-          <div class="seg sm" id="labEngrave"><button type="button" data-eng="none">None</button><button type="button" data-eng="mark">Shop mark</button><button type="button" data-eng="scroll">Scrollwork</button></div>
-          <div id="labEngColor" hidden></div>
+        <div class="lp">
+          <h3>Parts <button type="button" class="link" id="labPaintAll">Paint all this color</button></h3>
+          <div class="parts" id="labParts"></div>
+          <div class="lp-sub">
+            <span class="mini">Laser engraving</span>
+            <div class="seg sm" id="labEngrave"><button type="button" data-eng="none">None</button><button type="button" data-eng="mark">Shop mark</button><button type="button" data-eng="scroll">Scrollwork</button></div>
+            <div id="labEngColor" hidden></div>
+          </div>
         </div>
+        <div class="lp">
+          <h3>Color <span class="painting">for <strong id="labPainting"></strong></span></h3>
+          <div class="palette" id="labPalette"></div>
+          <p class="now" id="labNow"></p>
+        </div>
+        <div class="lp">
+          <h3>Quick looks</h3>
+          <div class="presets" id="labPresets"></div>
+        </div>
+        <div class="lp-actions">
+          <button type="button" class="pill" id="labQuote">Quote this build</button>
+          <button type="button" class="pill ghost" id="labReset">Reset</button>
+        </div>
+        <p class="fine">Colors on screen are approximate and the guns are generic models. Codes are Cerakote H-Series references; confirm final colors with the shop.</p>
       </div>
-      <div class="lp-step">
-        <h3><b>04</b> Color <span class="painting">Painting: <strong id="labPainting"></strong></span></h3>
-        <div class="palette" id="labPalette"></div>
-        <p class="now mono" id="labNow"></p>
-      </div>
-      <div class="lp-step">
-        <h3><b>05</b> Quick looks</h3>
-        <div class="presets" id="labPresets"></div>
-      </div>
-      <div class="lp-actions">
-        <button type="button" class="btn hot" id="labQuote">Quote this build <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
-        <button type="button" class="btn" id="labReset">Reset</button>
-      </div>
-      <p class="fine">Colors on screen are approximate, and the guns are generic models for previewing. Codes are Cerakote H-Series references; confirm your final colors with the shop before spraying.</p>
     </div>
   </div>
 </section>
 
-<!-- ========================= 04 · PROCESS ========================= -->
-<section class="sec" id="process" style="padding-top:0">
-  <div class="wrap sec-head reveal">
-    <div><div class="eyebrow"><b>04 · PROCESS</b> How a project moves through the shop</div><h2 class="h-l">Bench to pickup.</h2></div>
-    <p class="lede">The same person who takes your call does the teardown, the prep, the spray and the reassembly. Here's the path every piece takes.</p>
-  </div>
-  <div class="wrap reveal">
-    <div class="steps">
-      <div class="step"><span class="n">01</span><h3>Consult</h3><p>Send the form or reach out. Tell us the firearm, the look and the budget.</p></div>
-      <div class="step"><span class="n">02</span><h3>Design</h3><p>We lock colors, patterns, artwork and parts. Custom art gets laid out for the laser.</p></div>
-      <div class="step"><span class="n">03</span><h3>Teardown &amp; prep</h3><p>Full disassembly, degrease and blast so the coating bonds to bare, clean metal.</p></div>
-      <div class="step"><span class="n">04</span><h3>Build &amp; finish</h3><p>Coating, engraving, stippling or machining, done by hand by one person.</p></div>
-      <div class="step"><span class="n">05</span><h3>Cure &amp; check</h3><p>Oven cure, reassembly and a function and safety check before anything leaves.</p></div>
-      <div class="step"><span class="n">06</span><h3>Pickup</h3><p>Inspect it in person. Transfers run through our FFL 07.</p></div>
-    </div>
-    <div class="guarantee"><strong>Not happy at pickup?</strong><span>We'll respray your Cerakote for free. That's our satisfaction guarantee.</span><span class="stamp big" aria-hidden="true">Respray free</span></div>
+<!-- ========================= PROCESS ========================= -->
+<section class="sec light" id="process">
+  <div class="wrap">
+    <header class="head reveal">
+      <h2>From bench to pickup.</h2>
+      <p>The person who takes your call does the teardown, the prep, the spray and the reassembly.</p>
+    </header>
+    <ol class="steps reveal">
+      <li><h3>Consult</h3><p>Tell us the firearm, the look and the budget.</p></li>
+      <li><h3>Design</h3><p>Colors, patterns, artwork and parts get locked in.</p></li>
+      <li><h3>Prep</h3><p>Full teardown, degrease and blast to bare metal.</p></li>
+      <li><h3>Finish</h3><p>Coating, engraving, stippling or machining, by hand.</p></li>
+      <li><h3>Check</h3><p>Oven cure, reassembly, function and safety check.</p></li>
+      <li><h3>Pickup</h3><p>Inspect it in person. Transfers through our FFL 07.</p></li>
+    </ol>
+    <p class="promise reveal"><strong>Not happy at pickup?</strong> We'll respray your Cerakote for free.</p>
   </div>
 </section>
 
-<!-- ========================= 05 · ABOUT ========================= -->
-<section class="sec" id="about">
+<!-- ========================= ABOUT ========================= -->
+<section class="sec dark about-sec" id="about">
   <div class="wrap about">
-    <div class="board reveal" aria-label="Recent work pinned up in the shop">
-      <figure class="print p1"><img src="img/site/about.jpg" alt="Red, white and blue AR builds on the bench mat" loading="lazy"><figcaption class="tape">On the mat this week</figcaption></figure>
-      <figure class="print p2"><img src="img/site/welcome.jpg" alt="Stippled Glock frame with a Cerakoted slide" loading="lazy"><figcaption class="tape">Laser stipple</figcaption></figure>
-      <figure class="print p3"><img src="img/p/glock43-copper-battle-worn-0.jpg" alt="Glock 43 in copper battleworn Cerakote with an engraved hex pattern" loading="lazy"><figcaption class="tape">Copper battleworn</figcaption></figure>
-    </div>
-    <div class="txt reveal">
-      <div class="eyebrow"><b>05 · ABOUT</b> Grand Haven, Michigan</div>
-      <article class="letter">
-        <span class="tape tl" aria-hidden="true"></span><span class="tape tr" aria-hidden="true"></span>
-        <p class="letter-head">From the bench · Grand Haven, MI</p>
-        <h2>Built by one set of hands.</h2>
-        <p>Fueslein Firearms started in 2020, during a COVID layoff, doing what we enjoyed most: custom builds. The builds led to Cerakote. Six months later a fiber laser came in to give customers even more custom options.</p>
-        <p>The standard hasn't changed since. Quality, attention to detail and real customer service, at a fair price. We keep learning so we can offer more, and we stand behind everything we do.</p>
-        <p>Got an idea? Send a photo of what you're picturing. We'll take it from there.</p>
-        <p class="sig">— Kyle</p>
-      </article>
-      <div class="creds">
-        <div><small>Coatings</small><strong>Certified Cerakote applicator</strong></div>
-        <div><small>Armorer</small><strong>Glock certified armorer</strong></div>
-        <div><small>Laser</small><strong>50-watt fiber laser</strong></div>
-        <div><small>License</small><strong>FFL 07, Manufacturer of Firearms</strong></div>
-        <div><small>Parts</small><strong>USA-made, sourced locally where possible</strong></div>
-        <div><small>Barrels</small><strong>Rifle barrels guaranteed sub-MOA</strong></div>
-      </div>
+    <figure class="about-photo reveal"><img src="img/site/about.jpg" alt="Red, white and blue AR builds on the bench mat" loading="lazy"></figure>
+    <div class="about-txt reveal">
+      <p class="eyebrow">About</p>
+      <h2>Built by one set of hands.</h2>
+      <p>Fueslein Firearms started in 2020, during a COVID layoff, doing what we enjoyed most: custom builds. The builds led to Cerakote. Six months later a fiber laser came in to give customers even more options.</p>
+      <p>The standard hasn't changed since. Quality, attention to detail and real customer service, at a fair price. We stand behind everything we do.</p>
+      <p class="sig">Kyle, owner</p>
+      <ul class="creds">
+        <li>Certified Cerakote applicator</li>
+        <li>Glock certified armorer</li>
+        <li>50-watt fiber laser</li>
+        <li>FFL 07, manufacturer of firearms</li>
+        <li>USA-made parts, sourced locally</li>
+        <li>Rifle barrels guaranteed sub-MOA</li>
+      </ul>
     </div>
   </div>
 </section>
 
-<!-- ========================= 06 · FAQ ========================= -->
-<section class="sec" id="faq" style="padding-top:0">
-  <div class="wrap faq">
-    <div class="faq-head reveal"><div class="eyebrow"><b>06 · FAQ</b> Straight answers</div><h2 class="h-l">Questions.</h2><p class="lede">Don't see yours? Add it to the <a href="#contact">work order</a> and we'll answer when we reply.</p></div>
-    <div class="reveal">
+<!-- ========================= FAQ ========================= -->
+<section class="sec gray" id="faq">
+  <div class="wrap narrow">
+    <header class="head reveal"><h2>Questions.</h2></header>
+    <div class="faq reveal">
       <details><summary>What can you Cerakote?</summary><p>Firearms first, but Cerakote bonds to metals, plastics, polymers and wood. We also coat knives, scopes, tools, tumblers, sporting gear, bike frames and automotive parts like headers and exhaust.</p></details>
-      <details><summary>Why Cerakote over paint or bluing?</summary><p>It's a thin-film ceramic finish that improves abrasion, corrosion, chemical and impact resistance. It protects against moisture, solvents, scrapes and bruises and stops rust before it starts, with zero maintenance.</p></details>
-      <details><summary>What can the laser do?</summary><p>Deep engraving, etching, annealing, coating removal, color changes, laser stippling, marking and branding, NFA engraving and production runs. One piece or a thousand, on firearms, jewelry, coins, tumblers, tags and more.</p></details>
-      <details><summary>What platforms do you build on?</summary><p>We specialize in AR and Glock, from long-range rifles to home-defense pistols, built to your budget with USA-made parts. If you can dream it, we can build it.</p></details>
-      <details><summary>Do you stipple frames other than Glock?</summary><p>Laser stippling is Glock-only right now, with full frame packages available: undercuts, grip reduction, finger-groove removal, gas pedals, mag release scallops, magwell flare and more. Sig frames are coming soon.</p></details>
-      <details><summary>Can you transfer or sell a firearm?</summary><p>Yes. We hold an FFL 07 and handle firearm sales and transfers in person, in line with federal and Michigan law. Reach out ahead to set a time.</p></details>
+      <details><summary>Why Cerakote over paint or bluing?</summary><p>It's a thin-film ceramic finish that improves abrasion, corrosion, chemical and impact resistance. It protects against moisture, solvents and scrapes and stops rust before it starts, with zero maintenance.</p></details>
+      <details><summary>What can the laser do?</summary><p>Deep engraving, etching, annealing, coating removal, color changes, laser stippling, marking and branding, NFA engraving and production runs. One piece or a thousand.</p></details>
+      <details><summary>What platforms do you build on?</summary><p>We specialize in AR and Glock, from long-range rifles to home-defense pistols, built to your budget with USA-made parts.</p></details>
+      <details><summary>Do you stipple frames other than Glock?</summary><p>Laser stippling is Glock-only right now, with full frame packages: undercuts, grip reduction, finger-groove removal, gas pedals, mag release scallops, magwell flare and more. Sig frames are coming soon.</p></details>
+      <details><summary>Can you transfer or sell a firearm?</summary><p>Yes. We hold an FFL 07 and handle sales and transfers in person, in line with federal and Michigan law. Reach out ahead to set a time.</p></details>
       <details><summary>Do you sharpen knives?</summary><p>Yes. Most customers choose the mirrored edge: we match the factory angle, remove edge damage and polish through stones and films to 0.01 micron.</p></details>
       <details><summary>How long does a project take?</summary><p>It depends on the work and the queue. Ask for current turnaround when you request a quote.</p></details>
     </div>
   </div>
 </section>
 
-<!-- ========================= 07 · CONTACT =========================
+<!-- ========================= CONTACT =========================
      The form doesn't send by itself: it writes the request so the customer
-     can copy it or open it in their email app (see "contact" in js/site.js).
-     To receive requests directly, point it at a form service when the site goes live. -->
-<section class="sec" id="contact" style="background:var(--panel);border-top:1px solid var(--line)">
-  <div class="wrap sec-head reveal">
-    <div><div class="eyebrow"><b>07 · CONTACT</b> Quotes by form, email or phone</div><h2 class="h-l">Start a project.</h2></div>
-    <p class="lede">Tell us what you're working with and what you're picturing. Photos help, so have some ready to send when we reply.</p>
-  </div>
-  <div class="wrap contact">
-    <div class="direct">
-      <div class="row"><div><small>Email</small><strong>FuesleinFirearms@gmail.com</strong></div><button class="copy" data-copy="FuesleinFirearms@gmail.com" type="button">Copy</button></div>
-      <div class="row"><div><small>Call or text</small><strong>616 402 6223</strong></div><button class="copy" data-copy="616 402 6223" type="button">Copy</button></div>
-      <div class="row"><div><small>Shop</small><strong>Grand Haven, Michigan</strong></div><span class="mono" style="color:var(--stone)">By appointment</span></div>
-      <div class="row"><div><small>Follow</small><strong>Facebook</strong></div><a class="copy" href="https://www.facebook.com/fuesleinfirearmsgh" target="_blank" rel="noopener">Open ↗</a></div>
-    </div>
-    <div class="wo-wrap">
-      <p class="scribble wo-note" aria-hidden="true">fill it out, it writes the email for you ↓</p>
-      <form class="quote" id="quote" novalidate>
-        <div class="wo-head"><span class="wo-title">Work order</span><span class="wo-meta">No. ________ &nbsp;·&nbsp; Date <b id="woDate"></b></span></div>
-        <div class="fld"><label for="qName">Name</label><input id="qName" name="name" autocomplete="name" required></div>
-        <div class="fld"><label for="qReach">Phone or email</label><input id="qReach" name="reach" autocomplete="email" required></div>
-        <div class="fld full"><label>Services</label><div class="svc-pick" id="qSvc"></div></div>
-        <div class="fld"><label for="qGun">Firearm or item</label><input id="qGun" name="gun" placeholder="e.g. Glock 19 Gen 5, AR-15 upper"></div>
-        <div class="fld"><label for="qCal">Caliber</label><input id="qCal" name="cal" placeholder="e.g. 9mm, 5.56"></div>
-        <div class="fld full"><label for="qMsg">What are you picturing?</label><textarea id="qMsg" name="msg" placeholder="Colors, pattern, artwork, parts, budget, timeline" required></textarea></div>
-        <div class="form-foot"><p>Your request is written out here so you can email it to us. A draft stays in this browser so nothing gets lost.</p><button class="btn hot" type="submit">Prepare my request</button></div>
-      </form>
-      <div class="quote sent" id="quoteDone" hidden aria-live="polite"></div>
+     can copy it or open it in their email app (see "contact" in js/site.js). -->
+<section class="sec light" id="contact">
+  <div class="wrap">
+    <header class="head reveal">
+      <h2>Start a build.</h2>
+      <p>Tell us what you have and what you're picturing. Photos help, so keep some handy for when we reply.</p>
+    </header>
+    <div class="contact">
+      <div class="direct">
+        <div class="row"><span>Email</span><strong>FuesleinFirearms@gmail.com</strong><button class="link copy" data-copy="FuesleinFirearms@gmail.com" type="button">Copy</button></div>
+        <div class="row"><span>Call or text</span><strong>616 402 6223</strong><button class="link copy" data-copy="616 402 6223" type="button">Copy</button></div>
+        <div class="row"><span>Shop</span><strong>Grand Haven, Michigan</strong><em>By appointment</em></div>
+        <div class="row"><span>Follow</span><strong>Facebook</strong><a class="link" href="https://www.facebook.com/fuesleinfirearmsgh" target="_blank" rel="noopener">Open</a></div>
+      </div>
+      <div>
+        <form class="quote" id="quote" novalidate>
+          <div class="fld"><label for="qName">Name</label><input id="qName" name="name" autocomplete="name" required></div>
+          <div class="fld"><label for="qReach">Phone or email</label><input id="qReach" name="reach" autocomplete="email" required></div>
+          <div class="fld full"><span class="lbl">Services</span><div class="svc-pick" id="qSvc"></div></div>
+          <div class="fld"><label for="qGun">Firearm or item</label><input id="qGun" name="gun" placeholder="Glock 19 Gen 5, AR-15 upper…"></div>
+          <div class="fld"><label for="qCal">Caliber</label><input id="qCal" name="cal" placeholder="9mm, 5.56…"></div>
+          <div class="fld full"><label for="qMsg">What are you picturing?</label><textarea id="qMsg" name="msg" placeholder="Colors, pattern, artwork, parts, budget, timeline" required></textarea></div>
+          <div class="form-foot"><p>We'll write this up as an email for you to send. A draft stays in this browser.</p><button class="pill" type="submit">Prepare my request</button></div>
+        </form>
+        <div class="quote sent" id="quoteDone" hidden aria-live="polite"></div>
+      </div>
     </div>
   </div>
 </section>
 </main>
 
 <!-- ========================= FOOTER ========================= -->
-<footer>
+<footer class="foot">
   <div class="wrap">
-    <p class="foot-word" aria-hidden="true">Fueslein Firearms</p>
-    <p class="scribble foot-thanks">Thanks for supporting a small shop.</p>
     <div class="foot-grid">
-      <div style="display:flex;flex-direction:column;gap:16px"><img src="img/ff-mark.svg" alt="Fueslein Firearms" style="width:56px;height:56px"><p>Cerakote, laser engraving, stippling, slide work and custom builds. Grand Haven, Michigan.</p></div>
+      <div class="foot-brand"><img src="img/ff-mark.svg" alt="" width="40" height="40"><p>Cerakote, laser engraving, stippling, slide work and custom builds. Grand Haven, Michigan.</p></div>
       <div><h4>Shop</h4><a href="#work">The work</a><a href="#services">Services</a><a href="#finish-lab">Finish Lab</a></div>
-      <div><h4>Company</h4><a href="#about">About</a><a href="#process">Process</a><a href="#faq">FAQ</a><a href="#contact">Contact</a></div>
-      <div><h4>Reach us</h4><a href="#contact">FuesleinFirearms@gmail.com</a><a href="#contact">616 402 6223</a><a href="https://www.facebook.com/fuesleinfirearmsgh" target="_blank" rel="noopener">Facebook ↗</a></div>
+      <div><h4>Company</h4><a href="#about">About</a><a href="#process">Process</a><a href="#faq">FAQ</a></div>
+      <div><h4>Contact</h4><a href="#contact">FuesleinFirearms@gmail.com</a><a href="#contact">616 402 6223</a><a href="https://www.facebook.com/fuesleinfirearmsgh" target="_blank" rel="noopener">Facebook</a></div>
     </div>
-    <div class="legal"><span>© 2026 Fueslein Firearms · FFL 07</span><span>Showcase only. No online sales. All firearm sales and transfers are completed in person through our FFL.</span></div>
+    <div class="legal"><span>© 2026 Fueslein Firearms · FFL 07</span><span>Showcase only. No online sales. Firearm sales and transfers are completed in person through our FFL.</span></div>
   </div>
 </footer>
+
+<!-- ========================= SERVICE SHEET (opens over the page) ========================= -->
+<div class="sheet" id="svcSheet" hidden role="dialog" aria-modal="true" aria-labelledby="ssTitle">
+  <div class="sheet-card">
+    <button class="round close" id="ssClose" type="button" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+    <img id="ssImg" alt="">
+    <div class="sheet-body">
+      <h2 id="ssTitle"></h2>
+      <p id="ssText"></p>
+      <ul class="caps" id="ssCaps"></ul>
+      <div class="ctas" id="ssActs"></div>
+    </div>
+  </div>
+</div>
 
 <!-- ========================= PROJECT VIEWER (opens over the page) ========================= -->
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <div class="modal-bar">
-    <span class="mono" id="mIdx" style="color:var(--stone)"></span>
+    <span id="mIdx"></span>
     <div class="grp">
-      <button class="icon-btn" id="mPrevP" type="button" aria-label="Previous project"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3L5 8l5 5"/></svg></button>
-      <button class="icon-btn" id="mNextP" type="button" aria-label="Next project"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3l5 5-5 5"/></svg></button>
-      <button class="icon-btn" id="mClose" type="button" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+      <button class="round" id="mPrevP" type="button" aria-label="Previous build"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3L5 8l5 5"/></svg></button>
+      <button class="round" id="mNextP" type="button" aria-label="Next build"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3l5 5-5 5"/></svg></button>
+      <button class="round" id="mClose" type="button" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
     </div>
   </div>
   <div class="modal-body">
     <div class="viewer">
-      <div class="stage"><span class="vf tl"></span><span class="vf tr"></span><span class="vf bl"></span><span class="vf br"></span><img id="mImg" alt="">
-        <button class="icon-btn nav-l" id="mPrev" type="button" aria-label="Previous photo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3L5 8l5 5"/></svg></button>
-        <button class="icon-btn nav-r" id="mNext" type="button" aria-label="Next photo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3l5 5-5 5"/></svg></button>
+      <div class="stage"><img id="mImg" alt="">
+        <button class="round nav-l" id="mPrev" type="button" aria-label="Previous photo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3L5 8l5 5"/></svg></button>
+        <button class="round nav-r" id="mNext" type="button" aria-label="Next photo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3l5 5-5 5"/></svg></button>
       </div>
       <div class="thumbs" id="mThumbs"></div>
     </div>
     <div class="info">
-      <div class="eyebrow" id="mEyebrow"></div>
+      <p class="eyebrow" id="mEyebrow"></p>
       <h2 id="mTitle"></h2>
       <p id="mBlurb"></p>
       <dl class="specs" id="mSpecs"></dl>
-      <div class="acts"><button class="btn hot" id="mAsk" type="button">Request a build like this</button><button class="btn" id="mMoreLike" type="button">See similar work</button></div>
-      <p class="note">Showcase only. This piece isn't for sale. We'll build or finish one for you.</p>
+      <div class="ctas"><button class="pill" id="mAsk" type="button">Request one like this</button><button class="more" id="mMoreLike" type="button">See similar work</button></div>
+      <p class="note">Showcase only. This piece isn't for sale; we'll build or finish one for you.</p>
     </div>
   </div>
 </div>
@@ -415,7 +373,7 @@
   setTimeout(function () {
     if (!window.FF_LAB_READY) {
       var el = document.getElementById('labLoading');
-      if (el) el.textContent = "The 3D preview couldn't load here. Refresh, or describe your colors in the work order.";
+      if (el) el.textContent = "The 3D preview couldn't load here. Refresh, or describe your colors in the quote form.";
     }
   }, 12000);
 </script>

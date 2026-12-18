@@ -8,7 +8,7 @@ The showcase website for **Fueslein Firearms** in Grand Haven, MI (Cerakote, las
 |---|---|
 | `index.html` | The page: hero, the work, services, Finish Lab, process, about, FAQ, contact |
 | `css/styles.css` | All styling, in numbered sections with a table of contents at the top |
-| `js/site.js` | Hero slideshow, jump buttons, gallery filters, project viewer, quote form |
+| `js/site.js` | Hero photos, nav, gallery filters, service cards, project viewer, quote form |
 | `js/finish-lab.js` | The 3D Finish Lab: colors, presets, lighting, rendering and the control panel |
 | `js/lab-models.js` | The three guns (Glock-style, AR-15, 1911) written out as plain data |
 | `data/projects.json` | The 96 gallery builds (titles, tags, photos) |
@@ -17,9 +17,13 @@ The showcase website for **Fueslein Firearms** in Grand Haven, MI (Cerakote, las
 ## Common edits
 
 - **Add or change a gallery build:** edit `data/projects.json` and put its photos in `img/p/`.
-- **Change service text:** edit the `SERVICES` list near the top of `js/site.js`.
+- **Change service text:** edit the `SERVICES` list near the top of `js/site.js`. `line` is the short headline on each service card; `text` and `cap` fill the detail sheet that opens when a card is tapped.
 - **Change the hero slideshow:** edit `HERO_SLIDES` in `js/site.js`. Each slide needs `img/hero/<slug>-1280.jpg` and `-2400.jpg`.
 - **Add a paint color to the Finish Lab:** add a line to `COLORS` in `js/finish-lab.js`.
+
+## Look and feel
+
+Big, quiet type and full-bleed photos, with sections that alternate black and light gray. Orange is kept for buttons and links only. Colors, fonts and corner radii are set once in the tokens at the top of `css/styles.css`.
 
 ## Preview locally
 
