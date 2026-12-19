@@ -50,7 +50,7 @@ const EXPLODE = {
 
 // Part names shown while the gun is apart: [x, y, text-anchor] in exploded coordinates
 const LABELS = {
-  slide: [4, 186, 'start'], barrel: [182, 123, 'start'], bushing: [272, 151, 'middle'],
+  slide: [4, 186, 'start'], barrel: [182, 123, 'start'], bushing: [275, 151, 'end'],
   hammer: [-24, 163, 'middle'], gripsafety: [-28, 111, 'middle'], mainspring: [-22, -27, 'middle'],
   thumbsafety: [23, 139, 'middle'], slidestop: [115, 106, 'middle'], frame: [166, 79, 'middle'],
   grips: [92, -34, 'start'], trigger: [127, 36, 'start'],
