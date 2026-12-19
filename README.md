@@ -9,10 +9,11 @@ The showcase website for **Fueslein Firearms** in Grand Haven, MI (Cerakote, las
 | `index.html` | The page: hero, the work, services, Finish Lab, process, about, FAQ, contact |
 | `css/styles.css` | All styling, in numbered sections with a table of contents at the top |
 | `js/site.js` | Hero photos, nav, gallery filters, service cards, project viewer, quote form |
+| `js/build-story.js` | The "From bench to pickup" scroll section: a 1911 blueprint that comes apart and goes back together as you scroll |
 | `js/finish-lab.js` | The 3D Finish Lab: colors, presets, lighting, rendering and the control panel |
 | `js/lab-models.js` | The three guns (Glock-style, AR-15, 1911) written out as plain data |
 | `data/projects.json` | The 96 gallery builds (titles, tags, photos) |
-| `img/` | Hero photos (`img/hero`), project photos (`img/p`), site photos and the logo mark |
+| `img/` | Hero photos (`img/hero`), project photos (`img/p`), site photos, the logo mark, `og.jpg` (the picture Facebook and texts show when the link is shared) and `touch-icon.png` (phone home-screen icon) |
 
 ## Common edits
 
@@ -20,10 +21,12 @@ The showcase website for **Fueslein Firearms** in Grand Haven, MI (Cerakote, las
 - **Change service text:** edit the `SERVICES` list near the top of `js/site.js`. `line` is the short headline on each service card; `text` and `cap` fill the detail sheet that opens when a card is tapped.
 - **Change the hero slideshow:** edit `HERO_SLIDES` in `js/site.js`. Each slide needs `img/hero/<slug>-1280.jpg` and `-2400.jpg`.
 - **Add a paint color to the Finish Lab:** add a line to `COLORS` in `js/finish-lab.js`.
+- **Change the scroll story:** the six chapter texts are in `index.html` (section `process`). Part colors, how far each part moves and the labels are at the top of `js/build-story.js`.
+- **Moving to the shop's own domain:** search the repo for `spidyvictor-blip.github.io/fueslein-firearms` (link-preview tags and business details in `index.html`) and swap in the new address.
 
 ## Look and feel
 
-Big, quiet type and full-bleed photos, with sections that alternate black and light gray. Orange is kept for buttons and links only. Colors, fonts and corner radii are set once in the tokens at the top of `css/styles.css`.
+Dark throughout: big, quiet type and full-bleed photos on black and near-black bands. Orange is kept for buttons and links only. Colors, fonts and corner radii are set once in the tokens at the top of `css/styles.css`.
 
 ## Preview locally
 

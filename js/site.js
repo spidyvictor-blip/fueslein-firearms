@@ -5,13 +5,13 @@
      1  Helpers ............ $, escape, toast, copy, saved draft
      2  Content ............ SERVICES (text + bullet points), HERO_SLIDES
      3  Nav ................ phone menu, highlight the section you're in
-     4  Hero ............... cross-fading photos + dots
-     5  Reveals ............ fade-in on scroll
+     4  Hero ............... cross-fading photos, dots, scroll parallax
+     5  Reveals ............ fade-in on scroll, count-up numbers, phone quote bar
      6  The work ........... load data/projects.json, filters, grid
-     7  Project viewer ..... full-screen photos for one build (#p-<slug> links)
+     7  Project page ....... one build as a scrolling page + photo zoom (#p-<slug> links)
      8  Services ........... card rail + detail sheet
      9  Contact ............ fill the quote form, write the email
-   The 3D Finish Lab lives in js/finish-lab.js and talks to this file with two
+   The scroll story lives in js/build-story.js. The 3D Finish Lab lives in js/finish-lab.js and talks to this file with two
    browser events: "ff:lab-quote" (send build to the form) and "ff:toast".
    ========================================================================== */
 (() => {
@@ -28,8 +28,8 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 2400);
 }
-async function copy(text) {
-  try { await navigator.clipboard.writeText(text); toast('Copied'); }
+async function copy(text, done = 'Copied') {
+  try { await navigator.clipboard.writeText(text); toast(done); }
   catch (e) { toast('Select the text to copy it'); }
 }
 // small wrapper so private browsing (no storage) never breaks the page
@@ -147,12 +147,51 @@ function hero() {
   new IntersectionObserver(([en]) => { heroOn = en.isIntersecting; schedule(); }).observe($('#hero'));
   document.addEventListener('visibilitychange', schedule);
   schedule();
+
+  // parallax: as you scroll, the photo drifts slower than the page and the headline lifts away
+  if (!reduceMotion) {
+    const media = $('#heroMedia'), copyEl = $('.hero-in'), foot = $('.hero-foot');
+    let ticking = false;
+    const move = () => {
+      ticking = false;
+      const h = $('#hero').offsetHeight, y = Math.min(scrollY, h);
+      const k = y / h;
+      media.style.transform = `translate3d(0, ${(y * 0.42).toFixed(1)}px, 0) scale(${(1 + k * 0.08).toFixed(3)})`;
+      copyEl.style.transform = `translate3d(0, ${(y * 0.18).toFixed(1)}px, 0)`;
+      copyEl.style.opacity = Math.max(0, 1 - k * 1.6).toFixed(3);
+      foot.style.opacity = Math.max(0, 1 - k * 3).toFixed(3);
+    };
+    addEventListener('scroll', () => { if (!ticking && scrollY < innerHeight * 1.3) { ticking = true; requestAnimationFrame(move); } }, { passive: true });
+  }
 }
 const specLine = p => [...new Set([p.platform, p.brand, p.caliber].filter(Boolean))].join(' · ');
 
 /* ---------------------------------------------------------------- 5 REVEALS */
 const revealer = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealer.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
 $$('.reveal').forEach(el => revealer.observe(el));
+
+// numbers in the strip under the hero count up the first time they come into view
+const counter = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  counter.unobserve(e.target);
+  const el = e.target, to = +el.dataset.count, from = +(el.dataset.from || 0), suffix = el.dataset.suffix || '';
+  if (reduceMotion) return;
+  const t0 = performance.now(), dur = 1400;
+  (function tick(now) {
+    const k = Math.min(1, (now - t0) / dur), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+    el.textContent = v + suffix;
+    if (k < 1) requestAnimationFrame(tick);
+  })(t0);
+}), { threshold: 0.6 });
+$$('[data-count]').forEach(el => counter.observe(el));
+
+// phone quote bar: shows after the hero, hides while the contact form is on screen
+{
+  const bar = $('#quoteBar'); let pastHero = false, atContact = false;
+  const set = () => { const on = pastHero && !atContact; bar.classList.toggle('show', on); bar.setAttribute('aria-hidden', String(!on)); bar.tabIndex = on ? 0 : -1; };
+  new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting; set(); }, { threshold: 0.1 }).observe($('#hero'));
+  new IntersectionObserver(([e]) => { atContact = e.isIntersecting; set(); }, { threshold: 0.05 }).observe($('#contact'));
+}
 
 /* ---------------------------------------------------------------- 6 THE WORK */
 let P = [];          // all projects, in featured order
@@ -161,7 +200,7 @@ const F = { q: '', svc: new Set(), platform: '', brand: '', caliber: '', sort: '
 
 fetch('data/projects.json')
   .then(r => r.json())
-  .then(d => { P = d; $('#statBuilds').textContent = P.length; hero(); filters(); services(); route(); })
+  .then(d => { P = d; $('#statBuilds').textContent = P.length; $('#statBuilds').dataset.count = P.length; hero(); filters(); services(); route(); })
   .catch(() => { $('#grid').innerHTML = '<p class="lede">The gallery couldn\'t load. Refresh to try again.</p>'; });
 
 // count how often each value appears, most common first
@@ -227,61 +266,97 @@ function card(p) {
     <div class="ct"><h3>${esc(p.title)}</h3><span class="spec">${esc(sub)}</span></div></button>`;
 }
 
-/* ---------------------------------------------------------------- 7 PROJECT VIEWER */
-let cur = null, ci = 0, lastFocus = null, pushedByUs = false;
+/* ---------------------------------------------------------------- 7 PROJECT PAGE */
+// One build as its own scrolling page: hero photo, details, every photo, then the next build.
+let cur = null, lastFocus = null, pushedByUs = false;
+const photoIn = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); photoIn.unobserve(e.target); } }), { root: $('#modal'), rootMargin: '0px 0px -6% 0px' });
+const listOf = p => (LAST.includes(p) ? LAST : P);
+const neighbour = (p, d) => { const list = listOf(p), k = list.indexOf(p); return list[(k + d + list.length) % list.length]; };
+
 function openP(slug, fromHash) {
   const p = P.find(x => x.slug === slug); if (!p) return;
   if ($('#modal').hidden) lastFocus = document.activeElement;
-  cur = p; ci = 0;
-  const n = P.indexOf(p) + 1;
-  $('#mIdx').textContent = `${n} of ${P.length}`;
+  cur = p;
+  const list = listOf(p);
+  $('#mIdx').textContent = `${list.indexOf(p) + 1} of ${list.length}`;
   $('#mEyebrow').textContent = p.services.map(svcLabel).join(' · ');
   $('#mTitle').textContent = p.title;
   $('#mBlurb').textContent = p.blurb || ''; $('#mBlurb').hidden = !p.blurb;
-  const rows = [['Services', p.services.map(svcLabel).join(', ')], ['Platform', p.platform], ['Brand', p.brand], ['Caliber', p.caliber], ['Finish', (p.finish || []).join(', ')]].filter(r => r[1]);
+  const rows = [['Platform', p.platform], ['Brand', p.brand], ['Caliber', p.caliber], ['Finish', (p.finish || []).join(', ')], ['Photos', String(p.images.length)]].filter(r => r[1]);
   $('#mSpecs').innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
-  $('#mThumbs').innerHTML = p.images.map((u, i) => `<button type="button" class="${i ? '' : 'on'}" aria-label="Photo ${i + 1}"><img src="${u}" alt="" loading="lazy"></button>`).join('');
-  $$('#mThumbs button').forEach((b, i) => b.addEventListener('click', () => pic(i)));
-  const many = p.images.length > 1; $('#mThumbs').hidden = !many; $('#mPrev').hidden = $('#mNext').hidden = !many;
-  pic(0);
+  // hero: the first photo, sharp in front of a blurred copy of itself
+  $('#mImg').src = $('#mHeroBg').src = p.images[0];
+  $('#mImg').alt = `${p.title}, photo 1 of ${p.images.length}`;
+  // the rest of the photos, in two columns that keep each photo's own shape
+  $('#mPhotos').innerHTML = p.images.slice(1).map((u, i) => `<figure data-i="${i + 1}"><img src="${u}" alt="${esc(p.title)}, photo ${i + 2} of ${p.images.length}" loading="lazy"></figure>`).join('');
+  $('#mPhotos').hidden = p.images.length < 2;
+  $$('#mPhotos figure').forEach(fig => photoIn.observe(fig));
+  // next build card
+  const nx = neighbour(p, 1);
+  $('#mNextCard').innerHTML = `<span class="in"><img src="${nx.images[0]}" alt="" loading="lazy"><span class="t"><small>Next build</small><strong>${esc(nx.title)}</strong></span></span>`;
+  $('#mNextCard').dataset.slug = nx.slug;
   $('#modal').hidden = false; document.body.style.overflow = 'hidden'; $('#modal').scrollTop = 0;
   if (!fromHash && location.hash !== '#p-' + p.slug) {
-    // first build opened adds one history entry (so Back closes the viewer); stepping between builds replaces it
+    // first build opened adds one history entry (so Back closes the page); moving between builds replaces it
     if (pushedByUs) history.replaceState(null, '', '#p-' + p.slug);
     else { history.pushState(null, '', '#p-' + p.slug); pushedByUs = true; }
   }
-  $('#mClose').focus();
-}
-function pic(i) {
-  ci = (i + cur.images.length) % cur.images.length;
-  $('#mImg').src = cur.images[ci]; $('#mImg').alt = `${cur.title}, photo ${ci + 1} of ${cur.images.length}`;
-  $$('#mThumbs button').forEach((b, j) => b.classList.toggle('on', j === ci));
+  $('#mClose').focus({ preventScroll: true });
 }
 function closeP() {
+  closeZoom();
   $('#modal').hidden = true; document.body.style.overflow = ''; cur = null;
   if (location.hash.startsWith('#p-')) history.replaceState(null, '', '#work');
   pushedByUs = false;
   lastFocus?.focus?.({ preventScroll: true });
 }
-function stepP(d) { const list = LAST.includes(cur) ? LAST : P; const k = list.indexOf(cur); openP(list[(k + d + list.length) % list.length].slug); }
+const stepP = d => openP(neighbour(cur, d).slug);
 $('#mClose').addEventListener('click', closeP);
-$('#mPrev').addEventListener('click', () => pic(ci - 1)); $('#mNext').addEventListener('click', () => pic(ci + 1));
 $('#mPrevP').addEventListener('click', () => stepP(-1)); $('#mNextP').addEventListener('click', () => stepP(1));
+$('#mNextCard').addEventListener('click', e => openP(e.currentTarget.dataset.slug));
 $('#mAsk').addEventListener('click', () => { const p = cur; closeP(); prefillFromProject(p); goTo('contact'); });
 $('#mMoreLike').addEventListener('click', () => { const p = cur; closeP(); setFilters({ svc: [p.services[0]], platform: p.platform || '' }); goTo('work'); });
+// share: the phone's share sheet where there is one, otherwise copy the link
+$('#mShare').addEventListener('click', async () => {
+  const url = location.href.split('#')[0] + '#p-' + cur.slug;
+  if (navigator.share) { try { await navigator.share({ title: cur.title + ' · Fueslein Firearms', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  copy(url, 'Link copied');
+});
+
+// photo zoom
+let zi = 0;
+function openZoom(i) {
+  zi = (i + cur.images.length) % cur.images.length;
+  $('#zImg').src = cur.images[zi]; $('#zImg').alt = `${cur.title}, photo ${zi + 1} of ${cur.images.length}`;
+  $('#zN').textContent = `${zi + 1} / ${cur.images.length}`;
+  const many = cur.images.length > 1; $('#zPrev').hidden = $('#zNext').hidden = !many;
+  if ($('#zoom').hidden) { $('#zoom').hidden = false; $('#zClose').focus(); }
+}
+function closeZoom() { if ($('#zoom').hidden) return; $('#zoom').hidden = true; $('#mClose').focus({ preventScroll: true }); }
+$('#mImg').addEventListener('click', () => openZoom(0));
+$('#mPhotos').addEventListener('click', e => { const fig = e.target.closest('figure'); if (fig) openZoom(+fig.dataset.i); });
+$('#zClose').addEventListener('click', closeZoom);
+$('#zPrev').addEventListener('click', () => openZoom(zi - 1)); $('#zNext').addEventListener('click', () => openZoom(zi + 1));
+$('#zoom').addEventListener('click', e => { if (e.target === e.currentTarget) closeZoom(); });
+let touchX = null;
+$('#zoom').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+$('#zoom').addEventListener('touchend', e => { if (touchX == null) return; const dx = e.changedTouches[0].clientX - touchX; if (Math.abs(dx) > 40) openZoom(zi + (dx < 0 ? 1 : -1)); touchX = null; });
+
 document.addEventListener('keydown', e => {
   if ($('#modal').hidden) return;
-  if (e.key === 'Escape') closeP(); if (e.key === 'ArrowRight') pic(ci + 1); if (e.key === 'ArrowLeft') pic(ci - 1);
+  if (!$('#zoom').hidden) {
+    if (e.key === 'Escape') closeZoom(); if (e.key === 'ArrowRight') openZoom(zi + 1); if (e.key === 'ArrowLeft') openZoom(zi - 1);
+    if (e.key === 'Tab') trap(e, '#zoom');
+    return;
+  }
+  if (e.key === 'Escape') closeP(); if (e.key === 'ArrowRight') stepP(1); if (e.key === 'ArrowLeft') stepP(-1);
   if (e.key === 'Tab') trap(e, '#modal');
 });
-let touchX = null;
-$('#mImg').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
-$('#mImg').addEventListener('touchend', e => { if (touchX == null) return; const dx = e.changedTouches[0].clientX - touchX; if (Math.abs(dx) > 40) pic(ci + (dx < 0 ? 1 : -1)); touchX = null; });
 // links like #p-floral-glock open that build directly
 function route() {
   const h = location.hash;
   if (h.startsWith('#p-')) openP(h.slice(3), true);
-  else if (!$('#modal').hidden) { $('#modal').hidden = true; document.body.style.overflow = ''; cur = null; pushedByUs = false; lastFocus?.focus?.({ preventScroll: true }); }
+  else if (!$('#modal').hidden) { closeZoom(); $('#modal').hidden = true; document.body.style.overflow = ''; cur = null; pushedByUs = false; lastFocus?.focus?.({ preventScroll: true }); }
 }
 addEventListener('hashchange', route);
 

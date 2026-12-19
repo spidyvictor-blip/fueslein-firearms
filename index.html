@@ -14,7 +14,7 @@
        img/ ................ photos (img/hero = graded hero photos)
 
      Page order:  Nav → Hero → Highlights → The work → Services → Finish Lab
-                  → Process → About → FAQ → Contact → Footer
+                  → Process (scroll story) → About → FAQ → Contact → Footer
      Section ids match the menu links, e.g. <section id="services">.
      ========================================================================== -->
 <meta charset="utf-8">
@@ -24,7 +24,27 @@
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="Fueslein Firearms · Grand Haven, MI">
 <meta property="og:description" content="Custom Cerakote, laser engraving, stippling and AR and Glock builds. If you can dream it, we can build it.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fueslein Firearms">
+<meta property="og:url" content="https://spidyvictor-blip.github.io/fueslein-firearms/">
+<meta property="og:image" content="https://spidyvictor-blip.github.io/fueslein-firearms/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/ff-mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/touch-icon.png">
 <link rel="artifact-thumbnail" href="thumb.jpg">
+<!-- Business details for Google and other search engines -->
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "LocalBusiness",
+  "name": "Fueslein Firearms", "slogan": "If you can dream it, we can build it.",
+  "description": "Custom Cerakote, laser engraving, stippling, slide work and AR and Glock builds. FFL 07.",
+  "url": "https://spidyvictor-blip.github.io/fueslein-firearms/",
+  "image": "https://spidyvictor-blip.github.io/fueslein-firearms/img/og.jpg",
+  "telephone": "+1-616-402-6223", "email": "FuesleinFirearms@gmail.com",
+  "address": { "@type": "PostalAddress", "addressLocality": "Grand Haven", "addressRegion": "MI", "addressCountry": "US" },
+  "foundingDate": "2020", "sameAs": ["https://www.facebook.com/fuesleinfirearmsgh"] }
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap">
@@ -86,15 +106,15 @@
 <!-- ========================= HIGHLIGHTS ========================= -->
 <section class="highlights" aria-label="At a glance">
   <div class="wrap hl-grid">
-    <div><strong>2020</strong><span>Founded in Grand Haven</span></div>
-    <div><strong id="statBuilds">96</strong><span>Builds in the gallery</span></div>
-    <div><strong>50W</strong><span>Fiber laser, in house</span></div>
+    <div><strong data-count="2020" data-from="2014">2020</strong><span>Founded in Grand Haven</span></div>
+    <div><strong id="statBuilds" data-count="96">96</strong><span>Builds in the gallery</span></div>
+    <div><strong data-count="50" data-suffix="W">50W</strong><span>Fiber laser, in house</span></div>
     <div><strong>FFL 07</strong><span>Licensed manufacturer</span></div>
   </div>
 </section>
 
 <!-- ========================= THE WORK ========================= -->
-<section class="sec light" id="work">
+<section class="sec" id="work">
   <div class="wrap">
     <header class="head reveal">
       <h2>The work.</h2>
@@ -127,7 +147,7 @@
 
 <!-- ========================= SERVICES =========================
      The cards and their text come from SERVICES in js/site.js -->
-<section class="sec gray" id="services">
+<section class="sec alt" id="services">
   <div class="wrap">
     <header class="head reveal">
       <h2>One shop. Every finish.</h2>
@@ -144,7 +164,7 @@
 <!-- ========================= FINISH LAB (3D) =========================
      All behaviour is in js/finish-lab.js; gun shapes are in js/lab-models.js.
      The ids below are filled and wired up by that script. -->
-<section class="sec dark" id="finish-lab">
+<section class="sec" id="finish-lab">
   <div class="wrap">
     <header class="head reveal">
       <p class="eyebrow">Finish Lab</p>
@@ -217,27 +237,35 @@
   </div>
 </section>
 
-<!-- ========================= PROCESS ========================= -->
-<section class="sec light" id="process">
-  <div class="wrap">
-    <header class="head reveal">
-      <h2>From bench to pickup.</h2>
-      <p>The person who takes your call does the teardown, the prep, the spray and the reassembly.</p>
-    </header>
-    <ol class="steps reveal">
-      <li><h3>Consult</h3><p>Tell us the firearm, the look and the budget.</p></li>
-      <li><h3>Design</h3><p>Colors, patterns, artwork and parts get locked in.</p></li>
-      <li><h3>Prep</h3><p>Full teardown, degrease and blast to bare metal.</p></li>
-      <li><h3>Finish</h3><p>Coating, engraving, stippling or machining, by hand.</p></li>
-      <li><h3>Check</h3><p>Oven cure, reassembly, function and safety check.</p></li>
-      <li><h3>Pickup</h3><p>Inspect it in person. Transfers through our FFL 07.</p></li>
+<!-- ========================= PROCESS (scroll story) =========================
+     A 1911 drawn as a blueprint. As you scroll, its lines draw in, it comes
+     apart, gets blasted to bare metal, gets its color and goes back together.
+     The drawing and the scroll timing live in js/build-story.js; the gun's
+     outlines come from js/lab-models.js (the same data as the Finish Lab). -->
+<section class="story" id="process" aria-label="How a build moves through the shop">
+  <div class="story-pin">
+    <div class="story-copy">
+      <p class="eyebrow">From bench to pickup</p>
+      <div class="chaps" id="storyChaps">
+        <div class="chap on"><h2>It starts with an idea.</h2><p>Tell us the firearm, the look and the budget. A photo of what you're picturing helps.</p></div>
+        <div class="chap"><h2>Every part gets a plan.</h2><p>Colors, patterns, artwork and parts get locked in before anything comes apart.</p></div>
+        <div class="chap"><h2>Down to bare metal.</h2><p>Full teardown, degrease and blast, so the coating bonds to clean steel.</p></div>
+        <div class="chap"><h2>Color, by hand.</h2><p>Cerakote, laser engraving, stippling or machining, done by one person.</p></div>
+        <div class="chap"><h2>Back together, checked.</h2><p>Oven cure, reassembly, then a function and safety check before anything leaves.</p></div>
+        <div class="chap"><h2>Yours to pick up.</h2><p>Inspect it in person. Not happy? We'll respray your Cerakote for free.</p><a class="pill" href="#contact">Start a build</a></div>
+      </div>
+    </div>
+    <div class="story-stage">
+      <svg id="storySvg" role="img" aria-label="A 1911 pistol drawn as a blueprint, coming apart and going back together"></svg>
+    </div>
+    <ol class="story-steps" id="storySteps" aria-hidden="true">
+      <li class="on"><i></i>Consult</li><li><i></i>Design</li><li><i></i>Prep</li><li><i></i>Finish</li><li><i></i>Check</li><li><i></i>Pickup</li>
     </ol>
-    <p class="promise reveal"><strong>Not happy at pickup?</strong> We'll respray your Cerakote for free.</p>
   </div>
 </section>
 
 <!-- ========================= ABOUT ========================= -->
-<section class="sec dark about-sec" id="about">
+<section class="sec alt about-sec" id="about">
   <div class="wrap about">
     <figure class="about-photo reveal"><img src="img/site/about.jpg" alt="Red, white and blue AR builds on the bench mat" loading="lazy"></figure>
     <div class="about-txt reveal">
@@ -259,7 +287,7 @@
 </section>
 
 <!-- ========================= FAQ ========================= -->
-<section class="sec gray" id="faq">
+<section class="sec" id="faq">
   <div class="wrap narrow">
     <header class="head reveal"><h2>Questions.</h2></header>
     <div class="faq reveal">
@@ -278,7 +306,7 @@
 <!-- ========================= CONTACT =========================
      The form doesn't send by itself: it writes the request so the customer
      can copy it or open it in their email app (see "contact" in js/site.js). -->
-<section class="sec light" id="contact">
+<section class="sec alt" id="contact">
   <div class="wrap">
     <header class="head reveal">
       <h2>Start a build.</h2>
@@ -335,39 +363,55 @@
   </div>
 </div>
 
-<!-- ========================= PROJECT VIEWER (opens over the page) ========================= -->
+<!-- ========================= PROJECT PAGE (opens over the page) =========================
+     One build as its own scrolling page: big photo, details, every photo,
+     then the next build. Filled in by openP() in js/site.js. -->
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <div class="modal-bar">
+    <button class="back" id="mClose" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3L5 8l5 5"/></svg>All work</button>
     <span id="mIdx"></span>
     <div class="grp">
+      <button class="round" id="mShare" type="button" aria-label="Share this build"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 10V2M5 4.5 8 1.5l3 3M3.5 7v6.5h9V7"/></svg></button>
       <button class="round" id="mPrevP" type="button" aria-label="Previous build"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3L5 8l5 5"/></svg></button>
       <button class="round" id="mNextP" type="button" aria-label="Next build"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3l5 5-5 5"/></svg></button>
-      <button class="round" id="mClose" type="button" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
     </div>
   </div>
-  <div class="modal-body">
-    <div class="viewer">
-      <div class="stage"><img id="mImg" alt="">
-        <button class="round nav-l" id="mPrev" type="button" aria-label="Previous photo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3L5 8l5 5"/></svg></button>
-        <button class="round nav-r" id="mNext" type="button" aria-label="Next photo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3l5 5-5 5"/></svg></button>
+  <article class="pp">
+    <div class="pp-hero"><img class="bg" id="mHeroBg" alt=""><img class="fg" id="mImg" alt=""></div>
+    <header class="pp-head wrap">
+      <div>
+        <p class="eyebrow" id="mEyebrow"></p>
+        <h2 id="mTitle"></h2>
+        <p id="mBlurb"></p>
       </div>
-      <div class="thumbs" id="mThumbs"></div>
-    </div>
-    <div class="info">
-      <p class="eyebrow" id="mEyebrow"></p>
-      <h2 id="mTitle"></h2>
-      <p id="mBlurb"></p>
-      <dl class="specs" id="mSpecs"></dl>
-      <div class="ctas"><button class="pill" id="mAsk" type="button">Request one like this</button><button class="more" id="mMoreLike" type="button">See similar work</button></div>
-      <p class="note">Showcase only. This piece isn't for sale; we'll build or finish one for you.</p>
-    </div>
-  </div>
+      <div class="pp-side">
+        <dl class="specs" id="mSpecs"></dl>
+        <div class="ctas"><button class="pill" id="mAsk" type="button">Request one like this</button><button class="more" id="mMoreLike" type="button">See similar work</button></div>
+      </div>
+    </header>
+    <div class="pp-photos wrap" id="mPhotos"></div>
+    <p class="note wrap">Showcase only. This piece isn't for sale; we'll build or finish one for you.</p>
+    <button class="pp-next wrap" id="mNextCard" type="button"></button>
+  </article>
 </div>
+
+<!-- Photo zoom (opens from a project page) -->
+<div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Photo">
+  <img id="zImg" alt="">
+  <button class="round z-x" id="zClose" type="button" aria-label="Close photo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+  <button class="round z-l" id="zPrev" type="button" aria-label="Previous photo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3L5 8l5 5"/></svg></button>
+  <button class="round z-r" id="zNext" type="button" aria-label="Next photo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3l5 5-5 5"/></svg></button>
+  <span class="z-n" id="zN"></span>
+</div>
+
+<!-- Phone-only quote bar: slides up after the hero, hides at the contact form -->
+<a class="quote-bar" id="quoteBar" href="#contact" aria-hidden="true" tabindex="-1"><span>Have a build in mind?</span><b>Get a quote</b></a>
 <div class="toast" id="toast" hidden role="status"></div>
 
 <!-- ========================= SCRIPTS ========================= -->
 <script src="js/site.js" defer></script>
 <script type="module" src="js/finish-lab.js"></script>
+<script type="module" src="js/build-story.js"></script>
 <script>
   // If the 3D library can't load (offline, very old browser), say so instead of spinning forever.
   setTimeout(function () {
