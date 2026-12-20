@@ -15,6 +15,12 @@
      cyl     : a plain cylinder. axis 'x', 'y' or 'z'
      box     : a rounded block given as x:[from,to] y:[from,to] z:[from,to]
 
+   Edges (extrude, xext and box)
+     bevel : radius of the rounded edge, in mm. Small (about 1) for machined parts.
+     round : 0 to 1. How much of the thickness is rounded over. Leave it out for
+             flat-sided parts (slides, receivers). Use 0.6 to 0.8 for parts that
+             are rounded in the hand: grips, trigger guards, stocks.
+
    Shaping (done with real 3D boolean cuts when the CSG library loads)
      clip : keep only the part of the solid that is also inside this solid.
             e.g. a slab slide profile clipped by a chamfered cross-section.
@@ -58,6 +64,12 @@ const octagon = (apothem, yc) => {
   }).join(' ') + ' Z';
 };
 
+// the same solid on the left and the right side of the gun
+const bothSides = s => [s,
+  s.type === 'box' ? { ...s, z: [-s.z[1], -s.z[0]] }
+  : s.type === 'cyl' ? { ...s, from: -s.to, to: -s.from }
+  : { ...s, z: -s.z }];
+
 /* ---------- helpers that draw surface texture in details() ---------- */
 const stipple = (ctx, poly, density, r, seed = 3) => {
   let s = seed; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -82,133 +94,150 @@ const checker = (ctx, poly, pitch, w, alpha = 1) => {
 
 /* ==========================================================================
    1 · STRIKER PISTOL (Glock 19-style, 9mm)
+   x = 0 at the back of the slide, y = 0 at the bottom of the magazine.
    ========================================================================== */
 const PISTOL = {
   id: 'pistol', label: 'Glock-style 9mm', tag: 'GLOCK-STYLE · 9MM',
-  engrave: { part: 'slide', area: [44, 94.5, 143, 113], mark: [44, 95.5, 95, 112.5] },
+  engrave: { part: 'slide', area: [44, 101.5, 143, 114.5], mark: [44, 102.5, 96, 113.5] },
   parts: [
-    { id: 'slide', name: 'Slide', role: 'main', camo: true, color: 'graphite',
+    { id: 'slide', name: 'Slide', role: 'main', camo: true, color: 'bronze',
       solids: [
-        { type: 'extrude', depth: 25.4, bevel: 1.2,
-          d: 'M 2 92 L 184 92 L 184 112 Q 184 116 180.5 117.4 L 171 121 L 6 121 Q 2 121 2 117 Z',
-          // chamfered top: the slide is flat-sided with angled top edges
-          clip: { type: 'xext', from: -2, to: 190, bevel: 0, d: 'M -12.7 90 L 12.7 90 L 12.7 114.5 L 8.4 121.6 L -8.4 121.6 L -12.7 114.5 Z' },
+        { type: 'extrude', depth: 25.5, bevel: 0.9,
+          d: 'M 2 99.5 L 173 99.5 Q 176 99.5 176 102.5 L 176 119 Q 176 121 174 121 L 5 121 Q 2 121 2 118 Z',
+          // flat sides with angled top edges
+          clip: { type: 'xext', from: -2, to: 180, bevel: 0, d: 'M -12.75 98 L 12.75 98 L 12.75 115.6 L 9.4 121.5 L -9.4 121.5 L -12.75 115.6 Z' },
           cut: [
-            { type: 'box', x: [97, 128.5], y: [108.5, 126], z: [-16, 3.5], bevel: 0 },      // ejection port (right side + top)
-            { type: 'cyl', axis: 'x', from: 178, to: 190, y: 97.6, r: 4.3, seg: 24 },       // recoil spring opening
-            ...serrations(13, 40, 3.1, 1.5, 93.2, 113.6, 12.7, 0.9),                        // rear serrations
-            ...serrations(146, 165, 3.1, 1.5, 93.2, 113.6, 12.7, 0.9),                      // front serrations
+            { type: 'box', x: [76, 104], y: [111, 126], z: [-16, 1.5], bevel: 0 },          // ejection port (right side + top)
+            { type: 'cyl', axis: 'x', from: 170, to: 180, y: 111.5, r: 6.6, seg: 32 },      // barrel opening
+            { type: 'cyl', axis: 'x', from: 171, to: 180, y: 102.3, r: 2.4, seg: 20 },      // recoil spring guide opening
+            ...serrations(12, 38, 3.1, 1.5, 100.8, 116, 12.75, 0.9),                        // rear serrations
+            ...serrations(147, 166, 3.1, 1.5, 100.8, 116, 12.75, 0.9),                      // front serrations
           ] },
-        { type: 'box', x: [119, 138], y: [107.6, 111.4], z: [-13.5, -12.2], bevel: 0.4 },   // extractor
+        { type: 'box', x: [58, 76], y: [110.8, 114], z: [-13.4, -12.3], bevel: 0.4 },       // extractor
       ] },
-    { id: 'barrel', name: 'Barrel', role: 'metal', color: 'nitride',
+    { id: 'barrel', name: 'Barrel', role: 'metal', color: 'stainless',
       solids: [
-        { type: 'lathe', y: 106.5, pts: [[96, 0], [96, 5.6], [186.1, 5.6], [186.4, 5.2], [186.4, 0]] },
-        { type: 'box', x: [97.6, 128], y: [102, 120.7], z: [-11.6, 11.6], bevel: 0.8 },    // chamber hood, seen through the port
+        { type: 'lathe', y: 111.5, pts: [[78, 0], [78, 6.2], [177.2, 6.2], [177.8, 5.6], [177.8, 0]] },
+        { type: 'box', x: [76.5, 103.5], y: [106, 120.6], z: [-9.2, 9.2], bevel: 0.8 },     // chamber hood, seen through the port
       ] },
     { id: 'frame', name: 'Frame', role: 'body', camo: true, color: 'graphite',
       solids: [
-        { type: 'extrude', depth: 22, bevel: 1.6,
-          d: 'M 5 92 L 176 92 L 176 83 Q 176 79 172 79 L 124 79 Q 120 79 119.5 75 L 118.5 60 Q 118 52 110 52 L 72 52 ' +
-             'Q 66 52 64.5 57 L 51 13 Q 49.5 8 44 8 L 1 8 Q -5 8 -4 14 L 12.5 76 Q 14 83 9 86 L 1 88.5 Q -2.5 89.5 -1 91 Q 0 92 5 92 Z',
-          holes: ['M 74 59 L 108 59 Q 113 59 113.4 64 L 113.8 72 Q 114 76 110 76 L 78 76 Q 72.5 76 71 70.5 L 70.6 64 Q 70.8 59 74 59 Z'],
-          cut: [{ type: 'box', x: [149.5, 155], y: [77, 82.6], z: [-14, 14], bevel: 0 }] }, // accessory rail cross slot
-        // the grip is fatter and rounder than the dust cover and trigger guard
-        { type: 'extrude', depth: 29.6, bevel: 4.4,
-          d: 'M -4 14 Q -5 8 1 8 L 44 8 Q 49.5 8 51 13 L 64.5 57 Q 65 63 62 70 L 58 84 L 15 86 Q 14 83 12.5 76 Z' },
+        // upper frame: dust cover with accessory rail, and the tang at the back
+        { type: 'extrude', depth: 25, bevel: 1.8,
+          d: 'M 3 99.5 L 164 99.5 L 164 89 Q 164 85.5 160.5 85.5 L 122 85.5 L 118.5 84 L 86 84 Q 80 84 78.5 78 L 76 64.5 L 71 58 L 45 66 ' +
+             'L 22 80 Q 21 92 10 93.5 L 2 94.5 Q -2.5 95 -2 97 Q -1.5 99.5 3 99.5 Z',
+          cut: [
+            { type: 'box', x: [146, 151.5], y: [83, 88.2], z: [-14, 14], bevel: 0 },        // rail cross slot
+            ...bothSides({ type: 'box', x: [128, 166], y: [89.8, 91.6], z: [11.5, 14], bevel: 0 }),   // rail grooves
+          ] },
+        // trigger guard: a little narrower than the frame, with softened edges
+        { type: 'extrude', depth: 19, bevel: 2.2, round: 0.35,
+          d: 'M 117 86 L 127 86 Q 124.4 85 124 82 L 122.5 59 Q 122 52 115 52 L 76 52 Q 69.5 52 67 47 L 60 52 L 72 66 L 76 64.5 ' +
+             'Q 75.5 59 80 59 L 111 59 Q 116 59 116.4 64 L 117.6 80 Z' },
+        // grip: fatter than the frame and rounded front and back. It runs up to just under
+        // the slide so it swells smoothly out of the frame instead of ending in a ledge.
+        { type: 'extrude', depth: 30, bevel: 7, round: 0.7,
+          d: 'M -6.5 15 C -5 40 17 62 19.5 80 Q 20.5 90 15 94.5 L 66 95.5 Q 73.5 95.5 73.5 89 L 73 68 Q 70 64 69.5 60 L 67 47 L 51.5 9 ' +
+             'Q 50.5 6 47 6 L -3.5 10.6 Q -7 11 -6.5 15 Z' },
       ] },
     { id: 'trigger', name: 'Trigger', role: 'accent', color: 'graphite',
       solids: [
-        { type: 'extrude', depth: 6, bevel: 0.6, d: 'M 88.5 77 Q 93.5 70 92.5 62.5 Q 92 59.5 89.5 59.8 L 88.2 60 Q 89.2 67 86 77 Z' },
-        { type: 'extrude', depth: 1.6, bevel: 0.3, d: 'M 89.4 75.5 Q 94.2 70 93.3 63.5 L 92.3 63.5 Q 93.2 70 88.4 75.5 Z' },   // trigger safety blade
+        { type: 'extrude', depth: 6.5, bevel: 1, round: 0.5, d: 'M 95 86 Q 100.5 77 99 66.5 Q 98.6 63.4 96 63.6 L 94.4 63.9 Q 95.6 73 92 86 Z' },
+        { type: 'extrude', depth: 1.6, bevel: 0.3, d: 'M 96 84 Q 101.6 77 100.2 67.5 L 99.2 67.5 Q 100.4 76.8 95 84 Z' },    // trigger safety blade
       ] },
     { id: 'slidestop', name: 'Slide stop', role: 'accent', color: 'graphite',
-      solids: [{ type: 'extrude', depth: 1.6, bevel: 0.5, z: 11.6, d: 'M 99 88.2 L 113 88.2 Q 117.5 88.2 117.5 91 L 117.5 91.8 L 99 91.8 Z' }] },
+      solids: [{ type: 'extrude', depth: 1.8, bevel: 0.5, z: 12.6, d: 'M 104 95.4 L 118 95.4 Q 122.5 95.4 122.5 98 L 122.5 98.9 L 104 98.9 Z' }] },
     { id: 'takedown', name: 'Takedown lever', role: 'accent', color: 'graphite',
-      solids: [
-        { type: 'box', x: [126, 133.5], y: [86.2, 90], z: [10.4, 12.3], bevel: 0.5 },
-        { type: 'box', x: [126, 133.5], y: [86.2, 90], z: [-12.3, -10.4], bevel: 0.5 },
-      ] },
+      solids: bothSides({ type: 'box', x: [130, 137], y: [92.6, 96.4], z: [11.6, 13.5], bevel: 0.5 }) },
     { id: 'magrelease', name: 'Mag release', role: 'accent', color: 'graphite',
-      solids: [{ type: 'box', x: [59, 67.5], y: [62.5, 71.5], z: [12.6, 15.8], bevel: 1.2 }] },
+      solids: [{ type: 'box', x: [65, 73.5], y: [64, 73], z: [10.5, 15.2], bevel: 1.2 }] },
     { id: 'sights', name: 'Sights', role: 'accent', color: 'armor',
       solids: [
-        { type: 'box', x: [8, 20], y: [120.4, 124.2], z: [-7.8, 7.8], bevel: 0.6 },
-        { type: 'box', x: [8, 20], y: [123.5, 127.8], z: [2.4, 7.8], bevel: 0.6 },
-        { type: 'box', x: [8, 20], y: [123.5, 127.8], z: [-7.8, -2.4], bevel: 0.6 },
-        { type: 'box', x: [173.5, 177.5], y: [120.4, 127.2], z: [-1.8, 1.8], bevel: 0.5 },
+        { type: 'extrude', depth: 16, bevel: 0.6, d: 'M 8 120.6 L 21 120.6 L 21 122.4 L 19 125.8 L 8 125.8 Z',
+          cut: [{ type: 'box', x: [6, 23], y: [123, 128], z: [-1.9, 1.9], bevel: 0 }] },    // rear sight with its notch
+        { type: 'extrude', depth: 3.6, bevel: 0.5, d: 'M 164 120.6 L 170 120.6 L 169.4 125.4 L 165 125.4 Z' },   // front sight
       ] },
     { id: 'baseplate', name: 'Mag baseplate', role: 'accent', color: 'graphite',
-      solids: [{ type: 'extrude', depth: 27, bevel: 1.2, d: 'M -5 8.4 L 45 8.4 Q 48.5 8.4 47.5 5.5 L 46 2 Q 45 0 42 0 L -4 0 Q -7.5 0 -7.3 3.5 Z' }] },
+      solids: [{ type: 'extrude', depth: 30, bevel: 2, round: 0.4,
+        d: 'M -8 11.6 L 51 6.6 Q 54 6.2 53.4 3.6 L 52.6 1.4 Q 52 0 49.5 0.2 L -6.5 5.2 Q -9 5.6 -8.8 8 Q -8.8 11.2 -8 11.6 Z' }] },
+    { id: 'pins', name: 'Pins', role: 'fixed', fixed: 'steel',
+      solids: [
+        { type: 'cyl', axis: 'z', x: 97, y: 88.8, from: -12.75, to: 12.75, r: 1.7 },        // trigger pin
+        { type: 'cyl', axis: 'z', x: 105, y: 92.6, from: -12.75, to: 12.75, r: 1.4 },       // locking block pin
+      ] },
     { id: 'bore', name: 'Bore', role: 'fixed', fixed: 'bore',
       solids: [
-        { type: 'cyl', axis: 'x', from: 186.2, to: 186.7, y: 106.5, r: 3.1 },
-        { type: 'cyl', axis: 'x', from: 177, to: 183.2, y: 97.6, r: 3.4, seg: 20 },          // recoil spring guide
+        { type: 'cyl', axis: 'x', from: 177.6, to: 178.1, y: 111.5, r: 4.4 },
+        { type: 'cyl', axis: 'x', from: 170, to: 175.4, y: 102.3, r: 2.2, seg: 20 },        // recoil spring guide
       ] },
   ],
   details(ctx) {
     ctx.strokeStyle = ctx.fillStyle = '#000';
     ctx.globalAlpha = 0.85;
-    stipple(ctx, [[2, 10], [48, 10], [61, 54], [14, 76]], 0.55, 0.55);   // grip texture
+    stipple(ctx, [[2, 17], [45, 13], [60, 55], [22, 73]], 1.5, 0.34);    // fine grip texture
     ctx.globalAlpha = 1;
-    ctx.fillRect(-7, 4.5, 54, 0.8);                                       // baseplate seam
   },
 };
 
 /* ==========================================================================
    2 · AR-15 RIFLE (16" carbine, free-float M-LOK, 1-6x optic)
+   x = 0 at the butt pad, the bore runs along y = 200.
    ========================================================================== */
-const HG = { y: 193, apothem: 24 };     // handguard centre line and half-width
+const HG = { y: 197.5, apothem: 19.5 };     // handguard centre line and half-width
 const mlokCuts = (() => {
   const xs = range(500, 740, 40), cuts = [];
   xs.forEach(x => {
-    cuts.push({ type: 'box', x: [x, x + 32], y: [HG.y - 3.6, HG.y + 3.6], z: [17, 32], bevel: 0 });          // left side
-    cuts.push({ type: 'box', x: [x, x + 32], y: [HG.y - 3.6, HG.y + 3.6], z: [-32, -17], bevel: 0 });        // right side
-    [0, 45, -45, 135, -135].forEach(a => cuts.push({                                                         // bottom + 4 diagonals
-      type: 'box', x: [x, x + 32], y: [HG.y - 32, HG.y - 17], z: [-3.6, 3.6], bevel: 0, rx: [a, HG.y, 0] }));
+    cuts.push(...bothSides({ type: 'box', x: [x, x + 32], y: [HG.y - 3.6, HG.y + 3.6], z: [14, 27], bevel: 0 }));   // left + right
+    [0, 45, -45, 135, -135].forEach(a => cuts.push({                                                                // bottom + 4 diagonals
+      type: 'box', x: [x, x + 32], y: [HG.y - 27, HG.y - 14], z: [-3.6, 3.6], bevel: 0, rx: [a, HG.y, 0] }));
   });
   return cuts;
 })();
+// side window of the stock, used as a see-through hole
+const STOCK_WINDOW = 'M 28 146 Q 28 138.5 33.5 141 L 118 177 Q 126 181 118 181 L 34 181 Q 28 181 28 175 Z';
 
 const AR15 = {
   id: 'ar15', label: 'AR-15 rifle', tag: 'AR-15 · 5.56',
-  engrave: { part: 'lower', area: [402, 121, 454, 156], mark: [402, 121, 454, 156] },
+  engrave: { part: 'lower', area: [405, 128, 455, 156], mark: [405, 128, 455, 156] },
   parts: [
-    { id: 'upper', name: 'Upper receiver', role: 'main', camo: true, color: 'graphite',
+    { id: 'upper', name: 'Upper receiver', role: 'main', camo: true, color: 'tungsten',
       solids: [
         { type: 'extrude', depth: 28, bevel: 1.2,
-          d: 'M 292 178 L 482 178 L 482 217.5 L 297 217.5 Q 292 217.5 291 212 L 288.5 196 Q 288 189 291 185 Z',
-          clip: { type: 'xext', from: 285, to: 484, bevel: 0, d: 'M -14 176 L 14 176 L 14 206 Q 14 214.5 9.5 217.6 L -9.5 217.6 Q -14 214.5 -14 206 Z' } },
-        picatinny(296, 482, 217),
+          d: 'M 296 178 L 482 178 L 482 217.5 L 300 217.5 Q 296 217.5 296 213 Z',
+          // flat sides below the bore, round above it
+          clip: { type: 'xext', from: 290, to: 484, bevel: 0, d: 'M -14 176 L 14 176 L 14 202 Q 14 214 5.5 216.4 L 5.5 218 L -5.5 218 L -5.5 216.4 Q -14 214 -14 202 Z' } },
+        picatinny(298, 482, 217),
         { type: 'lathe', y: 206, z: -15, pts: [[302, 0], [302, 6.2], [334, 6.2], [338, 4.8], [338, 0]] },   // forward assist housing
         { type: 'extrude', depth: 5, bevel: 0.8, z: -14.5, d: 'M 336 206 L 352 206 L 352 216 Q 344 216 336 210 Z' }, // brass deflector
       ] },
     { id: 'fassist', name: 'Forward assist', role: 'accent', color: 'graphite',
       solids: [{ type: 'lathe', y: 206, z: -15, pts: [[294, 0], [294, 5], [295, 5.6], [302.5, 5.6], [302.5, 0]] }] },
     { id: 'dustcover', name: 'Dust cover', role: 'accent', color: 'graphite',
-      solids: [{ type: 'box', x: [352, 420], y: [190, 207], z: [-15.2, -13.4], bevel: 0.6 }] },
+      solids: [{ type: 'box', x: [352, 420], y: [188, 203], z: [-15.2, -13.4], bevel: 0.6 }] },
     { id: 'charging', name: 'Charging handle', role: 'accent', color: 'graphite',
       solids: [
-        { type: 'box', x: [276, 296], y: [212, 220], z: [-17, 17], bevel: 1.6 },
-        { type: 'box', x: [278, 294], y: [214, 219], z: [15, 22], bevel: 1.2 },          // latch
+        { type: 'box', x: [276, 300], y: [213, 221], z: [-17, 17], bevel: 1.6 },
+        { type: 'box', x: [278, 294], y: [215, 220], z: [15, 22], bevel: 1.2 },          // latch
       ] },
-    { id: 'lower', name: 'Lower receiver', role: 'body', camo: true, color: 'graphite',
+    { id: 'lower', name: 'Lower receiver', role: 'body', camo: true, color: 'tungsten',
       solids: [
         { type: 'extrude', depth: 25, bevel: 1.3,
-          d: 'M 292 178 L 484 178 Q 490 178 490 172 L 490 166 Q 490 158.5 483 158.5 L 459 158.5 L 457 120 Q 456.5 113.5 450 113.5 ' +
-             'L 405 113.5 Q 398.5 113.5 398.5 120 L 398.5 149 L 342 149 L 318 147 Q 300 149 294 160 Q 290 167 291 172 Z' },
+          d: 'M 285 178 L 484 178 Q 490 178 490 172 L 490 166 Q 490 158.5 483 158.5 L 463 158.5 L 460.5 118 Q 460 112 454 113 ' +
+             'L 404 123 Q 399.5 124 399.5 128 L 399.5 149 L 336 149 L 322 146 Q 303 147 295 158 Q 288 166 285 178 Z' },
+        { type: 'cyl', axis: 'x', from: 283.5, to: 297, y: 200, r: 19.6, seg: 48 },             // ring that holds the buffer tube
         // flared magazine well
-        { type: 'extrude', depth: 30, bevel: 2.6, d: 'M 398.5 160 L 398.5 120 Q 398.5 113.5 405 113.5 L 450 113.5 Q 456.5 113.5 457 120 L 459 160 Z' },
+        { type: 'extrude', depth: 30, bevel: 2.2, d: 'M 399.5 160 L 399.5 128 Q 399.5 124 404 123 L 454 113 Q 460 112 460.5 118 L 463 160 Z' },
         // trigger guard (narrower than the receiver)
-        { type: 'extrude', depth: 12, bevel: 2, d: 'M 333.5 149 L 333.5 136 Q 333.5 128 341 128 L 400 128 L 400 134.5 L 346 134.5 Q 342 134.5 342 138.5 L 342 149 Z' },
+        { type: 'extrude', depth: 12, bevel: 1.8, round: 0.7,
+          d: 'M 334 150 L 334 137 Q 334 129.5 341.5 129 L 401 126 L 401 131.5 L 345 134.5 Q 341.5 134.7 341.5 138.5 L 341.5 150 Z' },
       ] },
     { id: 'grip', name: 'Pistol grip', role: 'body', color: 'armor',
-      solids: [{ type: 'extrude', depth: 30, bevel: 5,
-        d: 'M 304 148 L 338 148 Q 342.5 147 341.5 141.5 L 333 108 Q 338.5 103 333 98.5 L 323 67 Q 320 56 309 56.5 L 292 58.5 Q 282 60 284.5 71 L 298 137 Q 300 146.5 304 148 Z' }] },
+      solids: [{ type: 'extrude', depth: 31, bevel: 7, round: 0.75,
+        d: 'M 304 153 L 337 153 Q 341.5 152.5 340.5 146.5 L 337.5 132 L 313 67 Q 310.8 61 305 63.2 L 276.5 75 Q 271 77.5 273.5 83.5 L 296 146 Q 298.5 153 304 153 Z' }] },
     { id: 'trigger', name: 'Trigger', role: 'accent', color: 'graphite',
-      solids: [{ type: 'extrude', depth: 6, bevel: 0.6, d: 'M 362 149 Q 368.5 142 365 134.8 L 362.6 135.2 Q 364.5 142 359.5 149 Z' }] },
+      solids: [{ type: 'extrude', depth: 6, bevel: 1, round: 0.5, d: 'M 362 149 Q 368.5 142 365 135.6 L 362.6 136 Q 364.5 142 359.5 149 Z' }] },
     { id: 'magrelease', name: 'Mag release', role: 'accent', color: 'graphite',
-      solids: [{ type: 'cyl', axis: 'z', x: 404, y: 158, from: -17, to: -12, r: 5 }] },
+      solids: [{ type: 'cyl', axis: 'z', x: 410, y: 160, from: -17, to: -12, r: 5 }] },
     { id: 'boltcatch', name: 'Bolt catch', role: 'accent', color: 'graphite',
       solids: [{ type: 'extrude', depth: 2.2, bevel: 0.5, z: 13.6, d: 'M 438 160 L 452 160 L 456 176 L 446 176 Q 440 170 438 160 Z' }] },
     { id: 'safety', name: 'Safety selector', role: 'accent', color: 'graphite',
@@ -218,34 +247,40 @@ const AR15 = {
       ] },
     { id: 'buffer', name: 'Buffer tube', role: 'metal', color: 'graphite',
       solids: [
-        { type: 'lathe', y: 200, pts: [[148, 0], [148, 13], [150, 15], [284, 15], [284, 0]] },
-        { type: 'cyl', axis: 'x', from: 279, to: 288, y: 200, r: 18.2, seg: 12 },               // castle nut
-        { type: 'lathe', y: 200, pts: [[288, 0], [288, 19], [291.5, 19], [291.5, 0]] },          // end plate
+        { type: 'lathe', y: 200, pts: [[150, 0], [150, 15], [270, 15], [270, 0]] },
+        { type: 'cyl', axis: 'x', from: 270, to: 281.5, y: 200, r: 18.2, seg: 12 },             // castle nut
+        { type: 'lathe', y: 200, pts: [[281.5, 0], [281.5, 20.4], [283.5, 20.4], [283.5, 0]] },  // end plate
       ] },
     { id: 'stock', name: 'Stock', role: 'body', camo: true, color: 'armor',
-      solids: [{ type: 'extrude', depth: 38, bevel: 6.5,
-        d: 'M 0 222 L 12 224.5 L 172 214 Q 191 212.5 196 204 L 200 190 Q 201 182 193 180 L 162 176 L 74 150 Q 42 141 22 135.5 L 6 132 Q 0 131 0 138 Z',
-        cut: [
-          { type: 'extrude', depth: 8, bevel: 0, z: 20.8, d: 'M 40 153 L 134 175 Q 140 176.5 140 182 L 140 200 Q 140 205 134 205.5 L 42 211 Q 36 211.4 36 206 L 36 158 Q 36 152 40 153 Z' },
-          { type: 'extrude', depth: 8, bevel: 0, z: -20.8, d: 'M 40 153 L 134 175 Q 140 176.5 140 182 L 140 200 Q 140 205 134 205.5 L 42 211 Q 36 211.4 36 206 L 36 158 Q 36 152 40 153 Z' },
-          { type: 'extrude', depth: 60, bevel: 0, d: 'M 20 162 Q 24 162 24 166 L 24 192 Q 24 196 20 196 Q 16 196 16 192 L 16 166 Q 16 162 20 162 Z' },   // sling slot
-        ] }] },
+      solids: [
+        // collapsible stock: a sleeve around the buffer tube with a triangular strut below
+        { type: 'extrude', depth: 40, bevel: 5, round: 0.5,
+          d: 'M 8 222 L 150 219 Q 168 218.5 172 212 L 174 190 Q 174 183 167 181 L 150 177 L 60 132 Q 30 118 12 118 L 8 118 Z',
+          holes: [STOCK_WINDOW] },
+        { type: 'extrude', depth: 16, bevel: 1.6, d: 'M 150 181 L 172 186 L 172 178 Q 172 174 168 173 L 154 170 Q 150 169.5 150 173 Z' },   // adjustment latch
+      ] },
     { id: 'buttpad', name: 'Butt pad', role: 'fixed', fixed: 'rubber',
-      solids: [{ type: 'extrude', depth: 40, bevel: 3, d: 'M -9 134.5 L 1 132 L 1 223 L -9 222.5 Q -12 222 -12 218 L -12 139 Q -12 135 -9 134.5 Z' }] },
-    { id: 'handguard', name: 'Handguard', role: 'main', camo: true, color: 'graphite',
+      solids: [{ type: 'extrude', depth: 42, bevel: 3, round: 0.4, d: 'M -2 119 L 9.5 118 L 9.5 222.5 L -2 221.5 Q -5 221 -5 217 L -5 124 Q -5 119.5 -2 119 Z' }] },
+    { id: 'handguard', name: 'Handguard', role: 'main', camo: true, color: 'tungsten',
       solids: [
         { type: 'xext', from: 484, to: 776, bevel: 1, d: octagon(HG.apothem, HG.y), holes: [octagon(HG.apothem - 3, HG.y)], cut: mlokCuts },
         picatinny(486, 776, 217),
       ] },
     { id: 'barrel', name: 'Barrel', role: 'metal', color: 'nitride',
-      solids: [{ type: 'lathe', y: 200, pts: [[480, 0], [480, 9.6], [782, 9.6], [786, 8.4], [846, 8.4], [846, 0]] }] },
+      solids: [
+        { type: 'lathe', y: 200, pts: [[480, 0], [480, 9.6], [640, 9.6], [640, 12.4], [668, 12.4], [668, 9.6], [782, 9.6], [786, 8.4], [846, 8.4], [846, 0]] },   // with gas block
+        { type: 'cyl', axis: 'x', from: 482, to: 642, y: 210.4, r: 2.4, seg: 16 },               // gas tube
+      ] },
     { id: 'muzzle', name: 'Muzzle device', role: 'accent', color: 'nitride',
       solids: [{ type: 'lathe', y: 200, pts: [[843, 6.6], [843, 9], [846, 10.8], [849, 11.6], [884, 11.6], [886, 10.6], [886, 6.6], [843, 6.6]],
         // A2 "birdcage": slots on top and sides, closed underneath
         cut: [0, 60, -60, 120, -120].map(a => ({ type: 'box', x: [855, 879], y: [205, 215], z: [-1.6, 1.6], bevel: 0, rx: [a, 200, 0] })) }] },
     { id: 'mag', name: 'Magazine', role: 'accent', color: 'armor',
-      solids: [{ type: 'extrude', depth: 23, bevel: 2.4,
-        d: 'M 405 118 L 451 118 Q 462 72 477.5 34 L 480 25 Q 480.5 21 476 20.5 L 434 17 Q 429.5 16.8 429.5 21 L 429 28 Q 414 72 405 118 Z' }] },
+      solids: [
+        { type: 'extrude', depth: 23, bevel: 2.4,
+          d: 'M 405 132 L 453 132 Q 461 76 477.5 36 L 480 28 Q 480.5 24.5 476.5 24 L 434 20.5 Q 429.5 20.3 429.5 24.5 L 429 31 Q 414 76 405 132 Z' },
+        { type: 'extrude', depth: 26.5, bevel: 1.6, d: 'M 427.2 27 L 427.6 19.5 Q 428 16.5 431.5 16.7 L 479.6 20.6 Q 483 21 482.8 24.3 L 482.2 31.5 Z' },   // floor plate
+      ] },
     { id: 'optic', name: 'Optic', role: 'accent', color: 'armor',
       solids: [
         // 1-6x scope body: eyepiece, power ring, tube, objective bell
@@ -273,8 +308,8 @@ const AR15 = {
       solids: [{ type: 'cyl', axis: 'x', from: 845.8, to: 846.4, y: 200, r: 3 }] },
     { id: 'pins', name: 'Pins', role: 'fixed', fixed: 'steel',
       solids: [
-        { type: 'cyl', axis: 'z', x: 480, y: 168, from: -13.4, to: 13.4, r: 3.2 },
-        { type: 'cyl', axis: 'z', x: 300, y: 172, from: -13.4, to: 13.4, r: 3.2 },
+        { type: 'cyl', axis: 'z', x: 480, y: 168, from: -13.4, to: 13.4, r: 3.2 },             // pivot pin
+        { type: 'cyl', axis: 'z', x: 302, y: 170, from: -13.4, to: 13.4, r: 3.2 },             // takedown pin
         { type: 'cyl', axis: 'z', x: 360, y: 158, from: -13.2, to: 13.2, r: 2.2 },
         { type: 'cyl', axis: 'z', x: 386, y: 158, from: -13.2, to: 13.2, r: 2.2 },
       ] },
@@ -282,10 +317,10 @@ const AR15 = {
   details(ctx) {
     ctx.strokeStyle = ctx.fillStyle = '#000';
     ctx.globalAlpha = 0.8;
-    stipple(ctx, [[300, 140], [336, 140], [319, 64], [289, 66]], 0.5, 0.75, 9);   // grip texture
+    stipple(ctx, [[300, 142], [333, 140], [313, 74], [282, 85]], 1.1, 0.42, 9);   // fine grip texture
     ctx.globalAlpha = 1;
     for (let k = 0; k < 7; k++) {                                                   // magazine ribs
-      const t = k / 6, xa = 408 + t * 22, xb = 449 + t * 26, y = 112 - t * 80;
+      const t = k / 6, xa = 409 + t * 21, xb = 451 + t * 25, y = 108 - t * 72;
       ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xb, y + 1); ctx.lineWidth = 2.2; ctx.stroke();
     }
     ctx.lineWidth = 0.6;                                                            // knurled turret caps
@@ -295,87 +330,98 @@ const AR15 = {
 
 /* ==========================================================================
    3 · 1911 (5" government, .45 ACP)
+   x = 0 at the back of the slide, y = 0 at the bottom of the magazine.
+   This model also draws the blueprint in the "From bench to pickup" scroll
+   section (js/build-story.js), which uses the extrude, box, cyl and lathe
+   outlines of each part. Part ids are shared with that file.
    ========================================================================== */
+const GRIP_PANEL = 'M -15.4 12 Q -15.9 9.5 -13 9.5 L 28.5 9.5 Q 31 9.5 31.8 12 L 53.8 72 Q 54.8 75.2 52.6 77.6 L 45 87 Q 44 88 42.5 88 L 13 88 Q 10 88 9.3 85 Z';
+
 const M1911 = {
   id: '1911', label: '1911 .45', tag: '1911 · .45 ACP',
-  engrave: { part: 'slide', area: [40, 102, 172, 120.5], mark: [40, 103, 110, 120] },
+  engrave: { part: 'slide', area: [36, 113, 142, 129], mark: [36, 114, 108, 128] },
   parts: [
     { id: 'slide', name: 'Slide', role: 'main', camo: true, color: 'graphite',
       solids: [
-        { type: 'extrude', depth: 23, bevel: 1.2,
-          d: 'M 4 100 L 216 100 L 216 124 Q 216 127.5 212.5 127.8 L 8 128 Q 4 128 4 124 Z',
-          // flat sides, rounded top
-          clip: { type: 'xext', from: 0, to: 220, bevel: 0, d: 'M -11.5 98 L 11.5 98 L 11.5 120.5 Q 11.5 128.4 4.5 128.8 L -4.5 128.8 Q -11.5 128.4 -11.5 120.5 Z' },
+        { type: 'extrude', depth: 23.4, bevel: 0.8,
+          // the front steps down: that lower section holds the recoil spring
+          d: 'M 0 111 L 166.5 111 L 166.5 100.5 Q 166.5 99 168 99 L 187 99 Q 190 99 190 102 L 190 131 Q 190 135 186 135 L 4 135 Q 0 135 0 131 Z',
+          // flat sides, rounded top, rounded underside at the front
+          clip: { type: 'xext', from: -3, to: 194, bevel: 0,
+            d: 'M -5.5 98.6 L 5.5 98.6 Q 11.7 98.6 11.7 105.5 L 11.7 125.5 Q 11.7 135.5 3.5 135.5 L -3.5 135.5 Q -11.7 135.5 -11.7 125.5 L -11.7 105.5 Q -11.7 98.6 -5.5 98.6 Z' },
           cut: [
-            { type: 'box', x: [112, 150], y: [112.5, 126.5], z: [-15, -4.5], bevel: 0 },   // lowered + flared ejection port
-            ...serrations(12, 35, 2.6, 1.2, 101.6, 121.5, 11.5, 0.8),
-            ...serrations(182, 201, 2.6, 1.2, 101.6, 121.5, 11.5, 0.8),
+            { type: 'box', x: [63, 96], y: [120.5, 140], z: [-16, -3], bevel: 0 },           // lowered ejection port
+            { type: 'cyl', axis: 'x', from: 184, to: 194, y: 123, r: 9.8, seg: 40 },         // barrel bushing seat
+            { type: 'cyl', axis: 'x', from: 185, to: 194, y: 105.6, r: 4.9, seg: 28 },       // recoil spring plug seat
+            ...serrations(6, 30, 2.6, 1.2, 112.6, 130.5, 11.7, 0.8),
+            ...serrations(146, 162, 2.6, 1.2, 112.6, 130.5, 11.7, 0.8),
           ] },
       ] },
     { id: 'barrel', name: 'Barrel', role: 'metal', color: 'stainless',
       solids: [
-        { type: 'lathe', y: 112, pts: [[100, 0], [100, 5.8], [219.2, 5.8], [219.2, 0]] },
-        { type: 'box', x: [112.5, 149.5], y: [104, 125.4], z: [-9.6, 9.6], bevel: 0.8 },     // chamber hood
+        { type: 'lathe', y: 123, pts: [[64, 0], [64, 7.3], [191, 7.3], [191.6, 6.8], [191.6, 0]] },
+        { type: 'box', x: [63.5, 95.5], y: [117, 133.4], z: [-8, 8], bevel: 0.8 },           // chamber hood
       ] },
     { id: 'bushing', name: 'Barrel bushing', role: 'accent', color: 'stainless',
-      solids: [{ type: 'lathe', y: 112, pts: [[213.6, 5.9], [213.6, 9.2], [217.6, 9.2], [218.4, 8.6], [218.4, 5.9], [213.6, 5.9]] }] },
-    { id: 'frame', name: 'Frame', role: 'body', camo: true, color: 'graphite',
       solids: [
-        { type: 'extrude', depth: 24, bevel: 1.2,
-          d: 'M 16 100 L 204 100 L 204 92 Q 204 88 200 88 L 130 88 Q 125 88 124.5 84 L 123.5 64 Q 123 56 115 56 L 84 56 ' +
-             'Q 77 56 75 62 L 57 11 Q 55.5 6 50 6 L 11 6 L 24 68 L 20.5 86 Q 19.5 92 16 94 Z',
-          holes: ['M 83 62.5 L 113.5 62.5 Q 118 62.5 118 67 L 118.2 78 Q 118.2 82.5 114 82.5 L 87 82.5 Q 81.5 82.5 80.6 77 L 80.2 67 Q 80.2 62.5 83 62.5 Z'] },
+        { type: 'lathe', y: 123, pts: [[185.5, 7.4], [185.5, 9.6], [190.2, 9.6], [190.9, 9], [190.9, 7.4], [185.5, 7.4]] },
+        { type: 'lathe', y: 105.6, pts: [[185, 0], [185, 4.7], [190.2, 4.7], [190.8, 4.2], [190.8, 0]] },   // recoil spring plug
+      ] },
+    { id: 'frame', name: 'Frame', role: 'body', camo: true, color: 'tungsten',
+      solids: [
+        { type: 'extrude', depth: 24.4, bevel: 1,
+          d: 'M -3 111 L 166 111 L 166 101 Q 166 98 163 98 L 92.5 98 L 88.5 93.5 L 68 93.5 Q 63.5 93.5 63.3 89 L 63 74 L 57 66 Q 54 66 52.5 61 ' +
+             'L 34 9 Q 33 6 29.5 6 L -13 6 L 5.2 62 L 12 90 Q 13 100 4 103.5 L -1 104.5 Q -3.5 105.5 -3 111 Z' },
+        // trigger guard: a narrower, rounded bar
+        { type: 'extrude', depth: 15, bevel: 1.8, round: 0.7,
+          d: 'M 86 98 L 99 98 Q 93 98 92.5 92 L 92 80 Q 91.5 66 80 66 L 60 66 L 52 62 L 60 76 L 63 74 Q 63 70 66 70 L 78 70 Q 88.5 70 88.5 80 L 88.5 90 Q 88.5 93.5 86 96 Z' },
+        { type: 'cyl', axis: 'x', from: 34, to: 58, y: 107, z: 12.8, r: 1.8, seg: 16 },      // plunger tube
       ] },
     { id: 'grips', name: 'Grips', role: 'grips', color: 'walnut',
-      solids: [
-        { type: 'extrude', depth: 3.6, bevel: 1.2, z: 13.4, d: 'M 23 79 L 68 72.5 Q 70.5 72 70 69 L 55.5 16 Q 54.5 12.5 50.5 12.5 L 15 13.5 Q 11.5 14 12.4 18 L 19.5 76 Q 20 79.4 23 79 Z' },
-        { type: 'extrude', depth: 3.6, bevel: 1.2, z: -13.4, d: 'M 23 79 L 68 72.5 Q 70.5 72 70 69 L 55.5 16 Q 54.5 12.5 50.5 12.5 L 15 13.5 Q 11.5 14 12.4 18 L 19.5 76 Q 20 79.4 23 79 Z' },
-      ] },
+      solids: bothSides({ type: 'extrude', depth: 4.2, bevel: 1.6, z: 14.2, d: GRIP_PANEL }) },
     { id: 'mainspring', name: 'Mainspring housing', role: 'accent', color: 'graphite',
-      solids: [{ type: 'extrude', depth: 22.4, bevel: 1, d: 'M 0.5 6 L 11 6 L 24 68 L 15.5 70 Q 13.5 70.2 13 67.5 Z' }] },
+      solids: [{ type: 'extrude', depth: 21.6, bevel: 1.6, round: 0.4, d: 'M -23 9 Q -23.6 6 -20.5 6 L -13 6 L 5.2 62 L -4.8 62 Z' }] },
     { id: 'gripsafety', name: 'Grip safety', role: 'accent', color: 'graphite',
-      solids: [{ type: 'extrude', depth: 21, bevel: 1.4,
-        d: 'M 22 100 L 6 100 Q -9 99.5 -11.5 95 Q -12 91.5 -7.5 91.5 L 3 91.5 Q 10 91 13 84 L 15.5 70 L 24 68 L 21 86 Q 20 94 22 100 Z' }] },
+      solids: [{ type: 'extrude', depth: 20.5, bevel: 2.4, round: 0.6,
+        d: 'M -4.8 62 L 5.2 62 L 12 90 Q 13 100 4 103.5 L -1 104.5 Q -11 107.5 -19.5 108 Q -22.5 107.5 -21.5 104.8 Q -12 100.5 -3 97.5 Q 4.5 94 3 86 Z' }] },
     { id: 'hammer', name: 'Hammer', role: 'accent', color: 'graphite',
-      solids: [{ type: 'extrude', depth: 7, bevel: 0.8,
-        d: 'M 5 101 L 12 102 L 11.5 112 Q 11 121 6.5 125.5 Q 4 127.5 1 126 L -5.5 122 Q -8.5 119.5 -6.5 116.5 L 0 112 Z',
-        cut: [{ type: 'extrude', depth: 10, bevel: 0, d: 'M 2.2 117 Q 5.5 117 5.5 120 Q 5.5 123 2.2 123 Q -1 123 -1 120 Q -1 117 2.2 117 Z' }] }] },   // commander-style hole
+      solids: [{ type: 'extrude', depth: 7, bevel: 1,
+        d: 'M 0 108 L 0 124 Q -0.5 128 -4.5 128 L -11 127.4 Q -17 126.4 -17 120.5 Q -17 115 -11.5 113.5 L -6 111.5 Q -4.5 110.5 -4.5 108 Z',
+        holes: ['M -6.1 120.5 Q -6.1 123.9 -9.5 123.9 Q -12.9 123.9 -12.9 120.5 Q -12.9 117.1 -9.5 117.1 Q -6.1 117.1 -6.1 120.5 Z'] }] },   // ring hammer
     { id: 'thumbsafety', name: 'Thumb safety', role: 'accent', color: 'graphite',
       solids: [
-        { type: 'extrude', depth: 2.2, bevel: 0.6, z: 13.4, d: 'M 14 100.6 L 38 100.6 Q 44 101 44 104.5 L 43 106.2 L 18 106.2 Q 14 106 14 103 Z' },
-        { type: 'cyl', axis: 'z', x: 20, y: 103, from: 11.8, to: 14.6, r: 4.2 },
+        { type: 'extrude', depth: 2.4, bevel: 0.6, z: 13.4, d: 'M 2 100 Q -1 103 2 106.5 L 6 109.5 L 30 109.5 Q 34 109.3 34 106.6 L 33 105 L 14 104.5 Q 11 100 6 99 Q 3.5 98.8 2 100 Z' },
+        { type: 'box', x: [16, 33], y: [106.4, 109.5], z: [13.6, 18], bevel: 1 },            // thumb shelf
       ] },
     { id: 'slidestop', name: 'Slide stop', role: 'accent', color: 'graphite',
       solids: [
-        { type: 'extrude', depth: 2.2, bevel: 0.6, z: 13.2, d: 'M 98 92 L 126 92 Q 132 92 132 96.5 L 132 99.6 L 104 99.6 Q 98 99 98 95 Z' },
-        { type: 'cyl', axis: 'z', x: 126, y: 95, from: 11.8, to: 14.6, r: 3.8 },
+        { type: 'extrude', depth: 2.2, bevel: 0.6, z: 13.3, d: 'M 59 104.6 L 84 104.2 Q 85 100 88.5 100 Q 92.5 100 92.5 104.5 Q 92.5 109.6 87 109.8 L 62 109.8 Q 58.5 109.8 59 104.6 Z' },
+        { type: 'box', x: [59.5, 68], y: [105.2, 109.6], z: [13.6, 16.2], bevel: 0.8 },      // thumb pad
       ] },
     { id: 'magrelease', name: 'Mag release', role: 'accent', color: 'graphite',
-      solids: [{ type: 'cyl', axis: 'z', x: 77, y: 75, from: 11.6, to: 14.6, r: 4.4 }] },
+      solids: [{ type: 'cyl', axis: 'z', x: 57.5, y: 80, from: 11.6, to: 14.8, r: 3.8 }] },
     { id: 'trigger', name: 'Trigger', role: 'accent', color: 'graphite',
-      solids: [{ type: 'extrude', depth: 7, bevel: 0.7, d: 'M 99.5 82.6 L 106 82.6 Q 108.5 74 106 66.5 L 101 66.5 Q 98.5 74 99.5 82.6 Z',
-        cut: [{ type: 'box', x: [101.5, 104], y: [69, 80], z: [-10, 10], bevel: 0 }] }] },    // skeletonised shoe
+      solids: [{ type: 'extrude', depth: 7, bevel: 0.8, d: 'M 67 94 L 74.5 94 Q 76.5 84 74 75.5 L 68.5 75.5 Q 66.5 84 67 94 Z',
+        cut: [80, 84.5, 89].map(y => ({ type: 'cyl', axis: 'z', x: 71, y, from: -10, to: 10, r: 1.4, seg: 16 })) }] },    // three-hole shoe
     { id: 'sights', name: 'Sights', role: 'accent', color: 'armor',
       solids: [
-        { type: 'box', x: [10, 21], y: [127.6, 130.5], z: [-8, 8], bevel: 0.6 },
-        { type: 'box', x: [10, 21], y: [130, 134.2], z: [2.4, 8], bevel: 0.6 },
-        { type: 'box', x: [10, 21], y: [130, 134.2], z: [-8, -2.4], bevel: 0.6 },
-        { type: 'box', x: [204, 208.5], y: [127.6, 133.6], z: [-1.6, 1.6], bevel: 0.5 },
+        { type: 'extrude', depth: 16, bevel: 0.6, d: 'M 6 134.6 L 24 134.6 L 24 136.2 L 12 140.4 L 6 140.4 Z',
+          cut: [{ type: 'box', x: [4, 15], y: [137.6, 142], z: [-1.6, 1.6], bevel: 0 }] },   // low-profile rear sight with its notch
+        { type: 'extrude', depth: 3.2, bevel: 0.5, d: 'M 176 134.6 L 186 134.6 L 186 136 L 180.5 139.6 L 179 139.6 Z' },   // front ramp
       ] },
+    { id: 'magbase', name: 'Magazine base', role: 'accent', color: 'stainless',
+      solids: [{ type: 'extrude', depth: 14.5, bevel: 1, d: 'M -11.5 6.4 L 29 6.4 L 29.6 3 Q 30 0 27 0 L -9.5 0 Q -12.5 0 -12 3 Z' }] },
     { id: 'screws', name: 'Grip screws', role: 'fixed', fixed: 'steel',
       solids: [
-        { type: 'cyl', axis: 'z', x: 30, y: 66, from: 16.2, to: 17.4, r: 3 },
-        { type: 'cyl', axis: 'z', x: 32, y: 22, from: 16.2, to: 17.4, r: 3 },
-        { type: 'cyl', axis: 'z', x: 30, y: 66, from: -17.4, to: -16.2, r: 3 },
-        { type: 'cyl', axis: 'z', x: 32, y: 22, from: -17.4, to: -16.2, r: 3 },
+        ...bothSides({ type: 'cyl', axis: 'z', x: 29.5, y: 74, from: 16.4, to: 17.5, r: 3 }),
+        ...bothSides({ type: 'cyl', axis: 'z', x: 12.5, y: 24, from: 16.4, to: 17.5, r: 3 }),
       ] },
     { id: 'bore', name: 'Bore', role: 'fixed', fixed: 'bore',
-      solids: [{ type: 'cyl', axis: 'x', from: 218.8, to: 219.6, y: 112, r: 3.4 }] },
+      solids: [{ type: 'cyl', axis: 'x', from: 191.4, to: 192, y: 123, r: 5.7 }] },
   ],
   details(ctx) {
     ctx.strokeStyle = ctx.fillStyle = '#000';
-    checker(ctx, [[57, 12], [74, 60], [70, 61], [53, 12]], 2.2, 0.6);                     // front strap
-    checker(ctx, [[24, 74], [64, 68.5], [52, 18], [17, 19]], 2.4, 0.55, 0.7);              // grip panels
+    checker(ctx, [[-11, 14], [28.5, 14], [50, 73], [42, 84.5], [13, 84.5]], 1.9, 0.5, 0.7);     // checkered grip panels
   },
 };
 

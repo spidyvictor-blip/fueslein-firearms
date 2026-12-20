@@ -5,7 +5,7 @@
      1  Helpers ............ $, escape, toast, copy, saved draft
      2  Content ............ SERVICES (text + bullet points), HERO_SLIDES
      3  Nav ................ phone menu, highlight the section you're in
-     4  Hero ............... cross-fading photos, dots, scroll parallax
+     4  Hero ............... cross-fading photos in a frame that grows on scroll, dots
      5  Reveals ............ fade-in on scroll, count-up numbers, phone quote bar
      6  The work ........... load data/projects.json, filters, grid
      7  Project page ....... one build as a scrolling page + photo zoom (#p-<slug> links)
@@ -74,14 +74,14 @@ const SERVICES = [
 const svcLabel = k => (SERVICES.find(s => s.key === k) || { label: k }).label;
 
 // Hero slides: slug from data/projects.json, graded photo in img/hero/,
-// fx/fy = the point the slow zoom pushes toward (percent), kx/ky = drift direction
+// fx / fy: the point of each photo to keep in frame when it is cropped (percent from left / top)
 const HERO_SLIDES = [
-  { slug: 'beautiful-1911-build',          fx: 30, fy: 50, kx: '1.5%',  ky: '.5%' },
-  { slug: 'navy-blue-and-gold-scroll',     fx: 60, fy: 45, kx: '-1.5%', ky: '1%' },
-  { slug: 'insane-steam-punk-glock-build', fx: 55, fy: 45, kx: '1%',    ky: '-.8%' },
-  { slug: 'piece-of-art',                  fx: 45, fy: 50, kx: '-1%',   ky: '.6%' },
-  { slug: 'classy-shotgun',                fx: 55, fy: 40, kx: '1.6%',  ky: '0%' },
-  { slug: 'barbor',                        fx: 50, fy: 45, kx: '-1.2%', ky: '-.6%' },
+  { slug: 'beautiful-1911-build',          fx: 30, fy: 45 },
+  { slug: 'navy-blue-and-gold-scroll',     fx: 60, fy: 50 },
+  { slug: 'insane-steam-punk-glock-build', fx: 50, fy: 60 },
+  { slug: 'piece-of-art',                  fx: 45, fy: 50 },
+  { slug: 'classy-shotgun',                fx: 55, fy: 35 },
+  { slug: 'barbor',                        fx: 50, fy: 40 },
 ];
 const heroSrc = slug => ({ s: `img/hero/${slug}-1280.jpg`, l: `img/hero/${slug}-2400.jpg` });
 
@@ -118,8 +118,8 @@ function hero() {
   if (!slides.length) return;
   $('#heroMedia').innerHTML = slides.map((h, i) => {
     const src = heroSrc(h.slug);
-    return `<figure class="${i ? '' : 'on'}" style="--fx:${h.fx}%;--fy:${h.fy}%;--kx:${h.kx};--ky:${h.ky}">
-      <img src="${src.l}" srcset="${src.s} 1280w, ${src.l} 2400w" sizes="100vw" alt="${esc(h.p.title)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></figure>`;
+    return `<figure class="${i ? '' : 'on'}" style="--fx:${h.fx}%;--fy:${h.fy}%">
+      <img src="${src.l}" srcset="${src.s} 1280w, ${src.l} 2400w" sizes="(min-width: 1240px) 1180px, 100vw" alt="${esc(h.p.title)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></figure>`;
   }).join('');
   $('#heroDots').innerHTML = slides.map((h, i) => `<button type="button" aria-label="${esc(h.p.title)}" aria-current="${!i}"></button>`).join('');
   const figs = $$('#heroMedia figure'), dots = $$('#heroDots button'), now = $('#heroNow');
@@ -148,20 +148,20 @@ function hero() {
   document.addEventListener('visibilitychange', schedule);
   schedule();
 
-  // parallax: as you scroll, the photo drifts slower than the page and the headline lifts away
+  // scroll: the photo frame grows a little as it comes up the screen, and the photo drifts inside it
   if (!reduceMotion) {
-    const media = $('#heroMedia'), copyEl = $('.hero-in'), foot = $('.hero-foot');
+    const stage = $('#heroStage'), media = $('#heroMedia');
     let ticking = false;
     const move = () => {
       ticking = false;
-      const h = $('#hero').offsetHeight, y = Math.min(scrollY, h);
-      const k = y / h;
-      media.style.transform = `translate3d(0, ${(y * 0.42).toFixed(1)}px, 0) scale(${(1 + k * 0.08).toFixed(3)})`;
-      copyEl.style.transform = `translate3d(0, ${(y * 0.18).toFixed(1)}px, 0)`;
-      copyEl.style.opacity = Math.max(0, 1 - k * 1.6).toFixed(3);
-      foot.style.opacity = Math.max(0, 1 - k * 3).toFixed(3);
+      const top = stage.getBoundingClientRect().top;
+      const k = Math.min(1, Math.max(0, 1 - top / innerHeight));     // 0 = frame is at the bottom of the screen, 1 = at the top
+      stage.style.transform = `scale(${(0.93 + 0.07 * Math.min(1, k * 1.5)).toFixed(4)})`;
+      media.style.transform = `translate3d(0, ${((k - 0.5) * 5).toFixed(2)}%, 0)`;
     };
-    addEventListener('scroll', () => { if (!ticking && scrollY < innerHeight * 1.3) { ticking = true; requestAnimationFrame(move); } }, { passive: true });
+    const queue = () => { if (!ticking && scrollY < innerHeight * 2.5) { ticking = true; requestAnimationFrame(move); } };
+    addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue);
+    move();
   }
 }
 const specLine = p => [...new Set([p.platform, p.brand, p.caliber].filter(Boolean))].join(' · ');

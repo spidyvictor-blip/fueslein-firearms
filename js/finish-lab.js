@@ -204,7 +204,7 @@ let grainPattern = null;
 function grainFill(ctx) {
   if (!grainPattern) {
     const N = 128, c = canvas(N), x = c.getContext('2d'), img = x.createImageData(N, N), r = rng(77);
-    for (let i = 0; i < N * N; i++) { const v = 128 + (r() - 0.5) * 22; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+    for (let i = 0; i < N * N; i++) { const v = 128 + (r() - 0.5) * 12; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
     x.putImageData(img, 0, 0); grainPattern = c;
   }
   return ctx.createPattern(grainPattern, 'repeat');
@@ -262,39 +262,80 @@ function pathFrom(d, P) {
   }
   return P;
 }
-// flat profile pushed along z (bevelled edges keep the true outline size)
-function extrude(d, holes, depth, bevel, z = 0) {
+/* Flat profile pushed along z. The outline keeps its true size; the edges are rounded inward.
+     bevel : edge radius in mm
+     round : 0 to 1, how much of the thickness is rounded over (0 = flat sides, 1 = fully
+             rounded like a bar). This is what makes grips and trigger guards look hand-shaped. */
+function extrude(d, holes, depth, bevel, z = 0, round = 0) {
   const shape = pathFrom(d, new THREE.Shape());
   (holes || []).forEach(h => shape.holes.push(pathFrom(h, new THREE.Path())));
-  const b = Math.min(bevel ?? 1, depth * 0.42);
-  const g = b > 0
-    ? new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.01, depth - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b * 0.9, bevelOffset: -b * 0.9, bevelSegments: 3, curveSegments: 20 })
-    : new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 20 });
-  g.translate(0, 0, (b > 0 ? -(depth - 2 * b) / 2 : -depth / 2) + z);
+  const inset = Math.min(bevel ?? 1, depth * 0.42);                        // how far the rounding reaches in from the outline
+  const thick = Math.max(inset, Math.min(round, 0.96) * depth / 2);        // how deep the rounding runs along z
+  const g = inset > 0
+    ? new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.01, depth - 2 * thick), bevelEnabled: true, bevelThickness: thick, bevelSize: inset * 0.9, bevelOffset: -inset * 0.9, bevelSegments: round ? 10 : 5, curveSegments: 28 })
+    : new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 28 });
+  g.translate(0, 0, (inset > 0 ? -(depth - 2 * thick) / 2 : -depth / 2) + z);
+  return g;
+}
+
+/* Smooth shading. Faces that meet at a gentle angle share their lighting, so curves and
+   rounded edges look continuous instead of faceted. Faces that meet at more than `crease`
+   degrees keep a crisp edge. Without this, every curve shows as a row of flat strips. */
+function smoothNormals(geo, crease = 38) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const pos = g.attributes.position.array, corners = pos.length / 3, faces = corners / 3;
+  const faceN = new Float32Array(faces * 3), byPoint = new Map();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let f = 0; f < faces; f++) {
+    a.fromArray(pos, f * 9); b.fromArray(pos, f * 9 + 3); c.fromArray(pos, f * 9 + 6);
+    b.sub(a); c.sub(a); b.cross(c).normalize();                             // this face's direction
+    b.toArray(faceN, f * 3);
+    for (let k = 0; k < 3; k++) {                                           // remember which faces touch each point
+      const i = (f * 3 + k) * 3, key = Math.round(pos[i] * 500) + '_' + Math.round(pos[i + 1] * 500) + '_' + Math.round(pos[i + 2] * 500);
+      let list = byPoint.get(key); if (!list) byPoint.set(key, list = []);
+      list.push(f);
+    }
+  }
+  const out = new Float32Array(corners * 3), limit = Math.cos(crease * Math.PI / 180);
+  let corner = 0;
+  for (let f = 0; f < faces; f++) {
+    const nx = faceN[f * 3], ny = faceN[f * 3 + 1], nz = faceN[f * 3 + 2];
+    for (let k = 0; k < 3; k++, corner++) {
+      const i = corner * 3, key = Math.round(pos[i] * 500) + '_' + Math.round(pos[i + 1] * 500) + '_' + Math.round(pos[i + 2] * 500);
+      let x = 0, y = 0, z = 0;
+      for (const o of byPoint.get(key)) {                                   // blend in the neighbours that are nearly parallel
+        const ox = faceN[o * 3], oy = faceN[o * 3 + 1], oz = faceN[o * 3 + 2];
+        if (ox * nx + oy * ny + oz * nz >= limit) { x += ox; y += oy; z += oz; }
+      }
+      const len = Math.hypot(x, y, z) || 1;
+      out[i] = x / len; out[i + 1] = y / len; out[i + 2] = z / len;
+    }
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(out, 3));
   return g;
 }
 // one solid from lab-models.js → BufferGeometry (cuts and clips are applied in carve())
 function solid(s) {
   let g;
-  if (s.type === 'extrude') g = extrude(s.d, s.holes, s.depth, s.bevel, s.z);
+  if (s.type === 'extrude') g = extrude(s.d, s.holes, s.depth, s.bevel, s.z, s.round);
   else if (s.type === 'box') {
     const [x0, x1] = s.x, [y0, y1] = s.y, [z0, z1] = s.z;
-    g = extrude(`M ${x0} ${y0} L ${x1} ${y0} L ${x1} ${y1} L ${x0} ${y1} Z`, null, z1 - z0, s.bevel ?? 0.6, (z0 + z1) / 2);
+    g = extrude(`M ${x0} ${y0} L ${x1} ${y0} L ${x1} ${y1} L ${x0} ${y1} Z`, null, z1 - z0, s.bevel ?? 0.6, (z0 + z1) / 2, s.round);
   }
   else if (s.type === 'xext') {
     // cross-section drawn in (z, y), pushed along x: build along local z, then turn it
-    g = extrude(s.d, s.holes, s.to - s.from, s.bevel ?? 0.8, 0);
+    g = extrude(s.d, s.holes, s.to - s.from, s.bevel ?? 0.8, 0, s.round);
     g.rotateY(-Math.PI / 2);                       // local z → −x, local x → +z
     g.translate((s.from + s.to) / 2, 0, 0);
   }
   else if (s.type === 'lathe') {
     // pts are [x, radius]; LatheGeometry spins (radius, height) around y, so turn y into x
-    g = new THREE.LatheGeometry(s.pts.map(([x, r]) => new THREE.Vector2(r, x)), s.seg || 48);
+    g = new THREE.LatheGeometry(s.pts.map(([x, r]) => new THREE.Vector2(r, x)), s.seg || 64);
     g.rotateZ(-Math.PI / 2);
     g.translate(0, s.y, s.z || 0);
   }
   else if (s.type === 'cyl') {
-    const len = s.to - s.from, seg = s.seg || 40;
+    const len = s.to - s.from, seg = s.seg || 48;
     g = new THREE.CylinderGeometry(s.r, s.r, len, seg, 1, false, s.flat ? Math.PI / seg : 0);
     if (s.axis === 'x') { g.rotateZ(-Math.PI / 2); g.translate((s.from + s.to) / 2, s.y, s.z || 0); }
     else if (s.axis === 'y') g.translate(s.x, (s.from + s.to) / 2, s.z || 0);
@@ -304,7 +345,7 @@ function solid(s) {
     const [deg, py, pz] = s.rx;
     g.translate(0, -py, -pz); g.rotateX(deg * Math.PI / 180); g.translate(0, py, pz);
   }
-  return g;
+  return s.type === 'cyl' ? g : smoothNormals(g);        // cylinders already come with correct shading
 }
 
 /* Boolean cuts (three-bvh-csg). If the library can't load, guns still build,
@@ -344,7 +385,9 @@ function carve(s) {
 }
 // aPat: world-space mm, projected along the dominant normal (camo/wear/wood)
 // aDet + uv1: side-face coordinates into the detail canvases (left / right halves)
-function addUVs(g, box, round) {
+function addUVs(g, box, s) {
+  const round = s.type === 'cyl' || s.type === 'lathe';
+  const edgeGain = s.round || (s.bevel ?? 1) > 3 ? 0.3 : 1;   // big soft roundings (grips, stocks) aren't sharp edges
   const p = g.attributes.position, n = g.attributes.normal, N = p.count;
   const pat = new Float32Array(N * 2), det = new Float32Array(N * 2), edge = new Float32Array(N);
   const W = box.max.x - box.min.x, H = box.max.y - box.min.y;
@@ -366,7 +409,7 @@ function addUVs(g, box, round) {
   }
   for (let i = 0; i < N; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
-    edge[i] = round ? 0.3 : Math.min(1, (1 - Math.max(ax, ay, az)) * 3.4) * narrow[i];
+    edge[i] = round ? 0.3 : Math.min(1, (1 - Math.max(ax, ay, az)) * 3.4) * narrow[i] * edgeGain;
     if (az >= ax && az >= ay) { pat[i * 2] = x; pat[i * 2 + 1] = y; } else if (ay >= ax) { pat[i * 2] = x; pat[i * 2 + 1] = z; } else { pat[i * 2] = z; pat[i * 2 + 1] = y; }
     if (az > 0.55) {
       det[i * 2] = n.getZ(i) > 0 ? (x - box.min.x) / (2 * W) : (W + box.max.x - x) / (2 * W);
@@ -398,7 +441,7 @@ const FRAG_BODY = `
 vec2 pu = vPat * uPatScale;
 // micro surface: real coatings are never perfectly even, so roughness drifts a little
 float grain = texture2D(uWearMap, pu * 7.0).r;
-roughnessFactor = clamp(roughnessFactor * (0.84 + 0.34 * grain), 0.05, 1.0);
+roughnessFactor = clamp(roughnessFactor * (0.92 + 0.16 * grain), 0.05, 1.0);
 // light catches machined edges first (the "game asset" edge highlight)
 if (uPaint > 0.5) diffuseColor.rgb *= 1.0 + vEdge * 0.16;
 if (uWood > 0.5) { float g = texture2D(uWoodMap, vec2(pu.x * 0.6, pu.y * 5.0)).r; diffuseColor.rgb *= mix(0.62, 1.22, g); }
@@ -475,27 +518,24 @@ function studioEnvironment() {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
     m.position.set(...pos); m.lookAt(0, 1, 0); s.add(m);
   };
-  panel(16, 2.2, 1.7, 0xffffff, [0, 14, 0]);        // overhead strip (kept soft so flat tops don't blow out)
-  panel(2.2, 16, 7, 0xfff1df, [-15, 5, 7]);         // tall strip, front left
-  panel(2.2, 16, 5.5, 0xe2ebff, [15, 5, -7]);       // tall strip, back right (cool)
-  panel(12, 6, 2.4, 0xffffff, [3, 4, 17]);          // front fill
+  panel(20, 5, 1.9, 0xffffff, [0, 14, 2]);          // overhead softbox (kept gentle so flat tops don't blow out)
+  panel(3, 16, 7, 0xfff1df, [-15, 5, 7]);           // tall strip, front left
+  panel(3, 16, 6.5, 0xe2ebff, [15, 5, -7]);         // tall strip, back right (cool rim)
+  panel(16, 8, 2.6, 0xffffff, [3, 4, 17]);          // big front fill
   panel(12, 3, 1.0, 0xff8a50, [-8, 2, -17]);        // warm kicker from behind (brand orange)
-  panel(30, 30, 0.35, 0x2a2420, [0, -4, 0]);        // dim bounce off the bench
+  panel(30, 30, 0.5, 0x2a2420, [0, -4, 0]);         // dim bounce off the bench
   const pm = new THREE.PMREMGenerator(renderer);
   const env = pm.fromScene(s, 0.03).texture; pm.dispose();
   return env;
 }
 
-/* Backdrop: drawn to the canvas size so the grid stays square */
+/* Backdrop: a soft pool of light behind the gun, fading to black at the edges,
+   so dark finishes stand out from the background. */
 function backdrop(w, h) {
   const c = canvas(Math.max(2, Math.round(w)), Math.max(2, Math.round(h))), x = c.getContext('2d');
-  const g = x.createRadialGradient(w * 0.5, h * 0.56, 0, w * 0.5, h * 0.56, Math.max(w, h) * 0.72);
-  g.addColorStop(0, '#2c2824'); g.addColorStop(0.45, '#1a1816'); g.addColorStop(1, '#0b0a09');
+  const g = x.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, Math.max(w, h) * 0.62);
+  g.addColorStop(0, '#4a4540'); g.addColorStop(0.4, '#262321'); g.addColorStop(1, '#080808');
   x.fillStyle = g; x.fillRect(0, 0, w, h);
-  x.strokeStyle = 'rgba(255,255,255,0.028)'; x.lineWidth = 1;
-  const step = Math.round(Math.max(w, h) / 26);
-  for (let i = (w / 2) % step; i < w; i += step) { x.beginPath(); x.moveTo(i + 0.5, 0); x.lineTo(i + 0.5, h); x.stroke(); }
-  for (let j = (h / 2) % step; j < h; j += step) { x.beginPath(); x.moveTo(0, j + 0.5); x.lineTo(w, j + 0.5); x.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -507,9 +547,9 @@ const FinishShader = {
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
       vec2 d = (vUv - 0.5) * vec2(1.15, 1.0);
-      c.rgb *= mix(0.6, 1.0, smoothstep(0.82, 0.22, length(d)));
+      c.rgb *= mix(0.72, 1.0, smoothstep(0.85, 0.25, length(d)));
       float n = fract(sin(dot(vUv * 913.0 + uTime, vec2(12.9898, 78.233))) * 43758.5453);
-      c.rgb += (n - 0.5) * 0.022;
+      c.rgb += (n - 0.5) * 0.014;
       gl_FragColor = c;
     }`,
 };
@@ -518,13 +558,13 @@ function initScene() {
   renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: false, preserveDrawingBuffer: false });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, HQ ? 2 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.4;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   scene = new THREE.Scene();
   scene.environment = studioEnvironment();
   camera = new THREE.PerspectiveCamera(26, 1, 1, 20000);
   keyLight = new THREE.DirectionalLight(0xfff0dc, 2.4); keyLight.castShadow = true; keyLight.shadow.mapSize.set(2048, 2048); keyLight.shadow.bias = -0.0004; keyLight.shadow.normalBias = 0.4; keyLight.shadow.radius = 7;
-  const rim = new THREE.DirectionalLight(0xcfdcff, 2.2), fill = new THREE.DirectionalLight(0xffffff, 0.25), kick = new THREE.DirectionalLight(0xff8a4c, 0.45);
+  const rim = new THREE.DirectionalLight(0xcfdcff, 3.0), fill = new THREE.DirectionalLight(0xffffff, 0.5), kick = new THREE.DirectionalLight(0xff8a4c, 0.45);
   scene.add(keyLight, keyLight.target, rim, fill, kick);
   scene.userData.rim = rim; scene.userData.fill = fill; scene.userData.kick = kick;
   ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.55 }));
@@ -578,7 +618,7 @@ function buildGeometry(m) {
   // bounds from the uncut solids (cuts only remove material)
   const box = new THREE.Box3();
   m.parts.forEach(p => p.solids.forEach(s => { const g = solid(s); g.computeBoundingBox(); box.union(g.boundingBox); g.dispose(); }));
-  geos.forEach((list, i) => list.forEach((g, k) => addUVs(g, box, ['cyl', 'lathe'].includes(m.parts[i].solids[k].type))));
+  geos.forEach((list, i) => list.forEach((g, k) => addUVs(g, box, m.parts[i].solids[k])));
   return (BUILT[m.id] = { geos, box });
 }
 
@@ -593,7 +633,7 @@ function buildModel(m) {
   const group = new THREE.Group(), parts = {};
   m.parts.forEach((p, i) => {
     const mat = makeMaterial(p, m);
-    mat.bumpMap = det.bump; mat.bumpScale = 2.2;
+    mat.bumpMap = det.bump; mat.bumpScale = 1.5;
     const meshes = geos[i].map(g => {
       const mesh = new THREE.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.part = p.fixed ? null : p.id;
       group.add(mesh); return mesh;
@@ -648,7 +688,7 @@ function setView(v, instant) {
 function fitDist() {
   const a = cvs.clientWidth / Math.max(1, cvs.clientHeight), t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const size = current.box.getSize(new THREE.Vector3());
-  return Math.max(size.x / (0.76 * t * a), size.y / (0.62 * t));   // leave a margin so the near end never touches the frame
+  return Math.max(size.x / (0.86 * t * a), size.y / (0.66 * t));   // leave a margin so the near end never touches the frame
 }
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;

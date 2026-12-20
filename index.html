@@ -49,7 +49,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="css/styles.css">
-<link rel="preload" as="image" href="img/hero/beautiful-1911-build-2400.jpg" imagesrcset="img/hero/beautiful-1911-build-1280.jpg 1280w, img/hero/beautiful-1911-build-2400.jpg 2400w" imagesizes="100vw">
+<link rel="preload" as="image" href="img/hero/beautiful-1911-build-2400.jpg" imagesrcset="img/hero/beautiful-1911-build-1280.jpg 1280w, img/hero/beautiful-1911-build-2400.jpg 2400w" imagesizes="(min-width: 1240px) 1180px, 100vw">
 <!-- Three.js for the Finish Lab (exact versions pinned) -->
 <script type="importmap">
 { "imports": {
@@ -84,22 +84,24 @@
 <main id="top">
 
 <!-- ========================= HERO =========================
-     Photos come from HERO_SLIDES in js/site.js and slowly cross-fade. -->
+     Headline on clean black, then a rounded photo frame. The photos come from
+     HERO_SLIDES in js/site.js and slowly cross-fade. -->
 <section class="hero" id="hero" aria-label="Fueslein Firearms">
-  <div class="hero-media" id="heroMedia"></div>
-  <div class="hero-shade" aria-hidden="true"></div>
   <div class="hero-in">
-    <p class="kicker">Fueslein Firearms · Grand Haven, Michigan</p>
-    <h1>If you can dream it,<br>we can build it.</h1>
+    <p class="kicker">Grand Haven, Michigan · FFL 07</p>
+    <h1>If you can dream it, <span>we can build it.</span></h1>
     <p class="hero-sub">Custom Cerakote, laser engraving and AR and Glock builds. One set of hands, start to finish.</p>
     <div class="ctas">
       <a class="pill" href="#contact">Start a build</a>
-      <a class="more" href="#work">Explore the work</a>
+      <a class="pill glass" href="#work">Explore the work</a>
     </div>
   </div>
-  <div class="hero-foot">
-    <button class="hero-now" id="heroNow" type="button"><span id="heroTitle"></span><em>View build</em></button>
-    <div class="dots" id="heroDots" role="group" aria-label="Choose a photo"></div>
+  <div class="hero-stage" id="heroStage">
+    <div class="hero-media" id="heroMedia"></div>
+    <div class="hero-foot">
+      <button class="hero-now" id="heroNow" type="button"><span id="heroTitle"></span><em>View build</em></button>
+      <div class="dots" id="heroDots" role="group" aria-label="Choose a photo"></div>
+    </div>
   </div>
 </section>
 

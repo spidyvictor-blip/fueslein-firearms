@@ -32,7 +32,7 @@ const gun = MODELS.find(m => m.id === '1911');
 
 // Final colors for the finished build (Cerakote H-Series look-alikes)
 const FINISH = {
-  slide: '#8a6644', frame: '#2c2c2f', barrel: '#c9c9c4', bushing: '#c9c9c4',
+  slide: '#8a6644', frame: '#2c2c2f', barrel: '#c9c9c4', bushing: '#c9c9c4', magbase: '#c9c9c4',
   grips: '#7a4628', sights: '#202022', screws: '#b8b8b4',
   hammer: '#8a6644', thumbsafety: '#8a6644', slidestop: '#8a6644', magrelease: '#8a6644',
   trigger: '#8a6644', gripsafety: '#8a6644', mainspring: '#2c2c2f',
@@ -42,26 +42,26 @@ const BARE = '#8e8f93';   // blasted steel
 // How far each part moves when the gun comes apart: [x, y] in millimetres (y is up),
 // plus a small tilt in degrees so the exploded view feels less rigid.
 const EXPLODE = {
-  slide: [0, 52, 0], sights: [0, 52, 0], barrel: [20, 24, 0], bushing: [56, 24, 0],
-  hammer: [-24, 30, -12], gripsafety: [-34, 6, 6], mainspring: [-34, -26, 0],
-  grips: [14, -78, 0], screws: [14, -78, 0], thumbsafety: [-6, 26, 0],
-  slidestop: [0, 22, 0], magrelease: [14, -30, 0], trigger: [16, -36, 0], frame: [0, 0, 0],
+  slide: [0, 50, 0], sights: [0, 50, 0], barrel: [22, 24, 0], bushing: [58, 24, 0],
+  hammer: [-22, 30, -12], gripsafety: [-34, 4, 6], mainspring: [-34, -26, 0],
+  grips: [10, -84, 0], screws: [10, -84, 0], thumbsafety: [-4, 26, 0],
+  slidestop: [4, 22, 0], magrelease: [16, -28, 0], trigger: [18, -38, 0], frame: [0, 0, 0], magbase: [0, 0, 0],
 };
 
 // Part names shown while the gun is apart: [x, y, text-anchor] in exploded coordinates
 const LABELS = {
-  slide: [4, 186, 'start'], barrel: [182, 123, 'start'], bushing: [275, 151, 'end'],
-  hammer: [-24, 163, 'middle'], gripsafety: [-28, 111, 'middle'], mainspring: [-22, -27, 'middle'],
-  thumbsafety: [23, 139, 'middle'], slidestop: [115, 106, 'middle'], frame: [166, 79, 'middle'],
-  grips: [92, -34, 'start'], trigger: [127, 36, 'start'],
+  slide: [34, 190, 'start'], barrel: [150, 133, 'middle'], bushing: [249, 161, 'end'],
+  hammer: [-30, 163, 'middle'], gripsafety: [-38, 117, 'middle'], mainspring: [-43, -27, 'middle'],
+  thumbsafety: [12, 140, 'middle'], slidestop: [101, 125, 'start'], frame: [130, 88, 'middle'],
+  grips: [70, -40, 'start'], trigger: [98, 44, 'start'],
 };
 
 // Drawing order, back to front
-const ORDER = ['barrel', 'hammer', 'frame', 'mainspring', 'gripsafety', 'trigger', 'slide', 'bushing', 'sights', 'grips', 'screws', 'magrelease', 'slidestop', 'thumbsafety'];
+const ORDER = ['barrel', 'hammer', 'magbase', 'frame', 'mainspring', 'gripsafety', 'trigger', 'slide', 'bushing', 'sights', 'grips', 'screws', 'magrelease', 'slidestop', 'thumbsafety'];
 
 // What the camera frames: tight on the assembled gun, wide when it's apart (x, y, w, h with y up)
-const VIEW_TOGETHER = [-24, -6, 254, 150];
-const VIEW_APART = [-54, -74, 334, 268];
+const VIEW_TOGETHER = [-38, -12, 246, 166];
+const VIEW_APART = [-70, -84, 336, 288];
 
 /* ---------------------------------------------------------------- 2 SHAPES */
 const f = n => +n.toFixed(2);
@@ -81,16 +81,14 @@ function outline(s) {
   }
   return '';
 }
-// Small dark details drawn on top of the color: serrations, ports, holes
+// Small dark details drawn on top of the color: serrations, ejection port, trigger holes
 const DETAILS = {
   slide: [
-    ...Array.from({ length: 9 }, (_, i) => rect(12 + i * 2.6, 102, 13.2 + i * 2.6, 121)),
-    ...Array.from({ length: 8 }, (_, i) => rect(182 + i * 2.6, 102, 183.2 + i * 2.6, 121)),
-    rect(112, 112.5, 150, 126.5),
+    ...Array.from({ length: 10 }, (_, i) => rect(6 + i * 2.6, 112.6, 7.2 + i * 2.6, 130.5)),
+    ...Array.from({ length: 7 }, (_, i) => rect(146 + i * 2.6, 112.6, 147.2 + i * 2.6, 130.5)),
+    rect(63, 121, 96, 133.4),
   ].join(' '),
-  hammer: circle(2.2, 120, 3),
-  trigger: rect(101.5, 69, 104, 80),
-  frame: rect(150, 92, 200, 93) + rect(30, 92, 110, 93),
+  trigger: [80, 84.5, 89].map(y => circle(71, y, 1.4)).join(' '),
 };
 const bbox = d => {
   const n = d.match(/-?\d*\.?\d+/g).map(Number);   // good enough for these absolute paths
@@ -114,7 +112,7 @@ const shade = (hex, amt) => {   // lighten (+) or darken (−) a hex color
 const defs = el('defs', {}, svg);
 // The drawing uses y-up millimetres, so the whole thing sits in a flipped group.
 const world = el('g', { transform: 'scale(1,-1)' }, svg);
-const glow = el('ellipse', { cx: 108, cy: 70, rx: 150, ry: 70, fill: 'url(#storyGlow)', opacity: 0 }, world);
+const glow = el('ellipse', { cx: 85, cy: 70, rx: 165, ry: 84, fill: 'url(#storyGlow)', opacity: 0 }, world);
 const labelLayer = el('g', { class: 'story-labels' }, svg);
 const glowGrad = el('radialGradient', { id: 'storyGlow' }, defs);
 el('stop', { offset: '0', 'stop-color': '#ff6a2b', 'stop-opacity': '.22' }, glowGrad);
